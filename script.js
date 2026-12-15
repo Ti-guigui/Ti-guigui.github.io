@@ -206,49 +206,114 @@ if (ratingEl) {
 // ===============================
 // LIGHTBOX GALERIE
 // ===============================
-const galleryImages = document.querySelectorAll(".gallery img");
-if (galleryImages.length) {
+// Les emplacements « Photo à venir » disparaissent dès qu'une vraie photo est ajoutée
+// (doublon JS de la règle CSS :has, pour les navigateurs plus anciens).
+document.querySelectorAll(".gallery-realisations").forEach((grid) => {
+  if (grid.querySelector(".realisation img")) grid.classList.add("has-photos");
+});
+
+const galleries = Array.from(document.querySelectorAll(".gallery"))
+  .map((g) => Array.from(g.querySelectorAll("img")))
+  .filter((imgs) => imgs.length);
+
+if (galleries.length) {
   const lightbox = document.createElement("div");
   lightbox.className = "lightbox";
   lightbox.setAttribute("role", "dialog");
+  lightbox.setAttribute("aria-modal", "true");
   lightbox.setAttribute("aria-label", "Photo agrandie");
   lightbox.style.display = "none";
 
   const lightboxImg = document.createElement("img");
   lightboxImg.alt = "";
 
-  const lightboxClose = document.createElement("button");
-  lightboxClose.className = "lightbox-close";
-  lightboxClose.setAttribute("aria-label", "Fermer");
-  lightboxClose.innerHTML = "&times;";
+  const lightboxCaption = document.createElement("p");
+  lightboxCaption.className = "lightbox-caption";
 
-  lightbox.appendChild(lightboxImg);
-  lightbox.appendChild(lightboxClose);
+  const makeButton = (cls, label, html) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.setAttribute("aria-label", label);
+    b.innerHTML = html;
+    return b;
+  };
+  const lightboxClose = makeButton("lightbox-close", "Fermer", "&times;");
+  const lightboxPrev = makeButton("lightbox-prev", "Photo précédente", '<i class="fa-solid fa-chevron-left"></i>');
+  const lightboxNext = makeButton("lightbox-next", "Photo suivante", '<i class="fa-solid fa-chevron-right"></i>');
+
+  lightbox.append(lightboxImg, lightboxCaption, lightboxPrev, lightboxNext, lightboxClose);
   document.body.appendChild(lightbox);
+
+  let current = [];
+  let index = 0;
+  let opener = null;
+
+  const show = (i) => {
+    index = (i + current.length) % current.length;
+    const img = current[index];
+    // Ouvre la version la plus grande disponible (dernière entrée du srcset WebP)
+    const source = img.parentElement.tagName === "PICTURE" ? img.parentElement.querySelector("source") : null;
+    const full = source && img.currentSrc.endsWith(".webp") ? source.srcset.split(",").pop().trim().split(" ")[0] : "";
+    lightboxImg.src = full || img.currentSrc || img.src;
+    lightboxImg.alt = img.alt || "";
+    const caption = img.closest("figure")?.querySelector("figcaption");
+    lightboxCaption.textContent = caption ? caption.textContent.trim() : "";
+    const several = current.length > 1;
+    lightboxPrev.style.display = several ? "" : "none";
+    lightboxNext.style.display = several ? "" : "none";
+  };
+
+  const open = (imgs, i, from) => {
+    current = imgs;
+    opener = from;
+    show(i);
+    lightbox.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    lightboxClose.focus();
+  };
 
   const closeLightbox = () => {
     lightbox.style.display = "none";
     document.body.style.overflow = "";
+    if (opener) opener.focus();
   };
 
-  galleryImages.forEach((img) => {
-    img.addEventListener("click", () => {
-      // Ouvre la version la plus grande disponible (dernière entrée du srcset WebP)
-      const source = img.parentElement.tagName === "PICTURE" ? img.parentElement.querySelector("source") : null;
-      const full = source && img.currentSrc.endsWith(".webp") ? source.srcset.split(",").pop().trim().split(" ")[0] : "";
-      lightboxImg.src = full || img.currentSrc || img.src;
-      lightboxImg.alt = img.alt || "";
-      lightbox.style.display = "flex";
-      document.body.style.overflow = "hidden";
+  galleries.forEach((imgs) => {
+    imgs.forEach((img, i) => {
+      img.tabIndex = 0;
+      img.setAttribute("role", "button");
+      img.addEventListener("click", () => open(imgs, i, img));
+      img.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open(imgs, i, img);
+        }
+      });
     });
   });
 
   lightboxClose.addEventListener("click", closeLightbox);
+  lightboxPrev.addEventListener("click", () => show(index - 1));
+  lightboxNext.addEventListener("click", () => show(index + 1));
   lightbox.addEventListener("click", (e) => {
     if (e.target === lightbox) closeLightbox();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && lightbox.style.display === "flex") closeLightbox();
+    if (lightbox.style.display !== "flex") return;
+    if (e.key === "Escape") closeLightbox();
+    else if (e.key === "ArrowLeft" && current.length > 1) show(index - 1);
+    else if (e.key === "ArrowRight" && current.length > 1) show(index + 1);
+  });
+
+  // Balayage gauche/droite sur téléphone
+  let touchX = null;
+  lightbox.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  lightbox.addEventListener("touchend", (e) => {
+    if (touchX === null || current.length < 2) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+    touchX = null;
   });
 }
 

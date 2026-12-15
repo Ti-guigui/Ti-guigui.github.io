@@ -928,7 +928,7 @@ picture > source {
   transition: transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
 }
 
-.gallery > picture:first-child img {
+.gallery-salon > :first-child img {
   grid-row: span 2;
 }
 
@@ -948,6 +948,100 @@ picture > source {
 .gallery-note i {
   color: var(--gold);
   margin-right: 6px;
+}
+
+/* Avec 4 photos du salon, la dernière prend toute la largeur pour éviter un trou */
+.gallery-salon > :nth-child(4):last-child img {
+  grid-column: span 2;
+}
+
+/* Sans photo, on ne montre qu'une rangée d'emplacements « Photo à venir » */
+.realisation-vide:nth-child(n + 4) {
+  display: none;
+}
+
+.gallery-subtitle {
+  margin-top: 70px;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+/* Réalisations : grille de photos portrait avec légende */
+.gallery-realisations {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: auto;
+}
+
+.realisation {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.realisation:not(.realisation-vide) {
+  border: 1px solid var(--line);
+}
+
+.realisation img {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.realisation figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 34px 16px 14px;
+  background: linear-gradient(to top, rgba(8, 8, 9, 0.88), transparent);
+  color: var(--gold-bright);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
+.realisation-vide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--gold-25);
+  background: linear-gradient(160deg, var(--card-2), var(--card));
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.realisation-vide span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.realisation-vide i {
+  color: var(--gold);
+  font-size: 1.5rem;
+  opacity: 0.7;
+}
+
+/* Dès qu'une vraie photo est ajoutée, les emplacements libres et le message disparaissent */
+.gallery-realisations.has-photos .realisation-vide,
+.gallery-realisations:has(.realisation:not(.realisation-vide)) .realisation-vide,
+.gallery-realisations.has-photos + .gallery-empty,
+.gallery-realisations:has(.realisation:not(.realisation-vide)) + .gallery-empty {
+  display: none;
+}
+
+.gallery-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 20px;
+  text-align: center;
+  max-width: 560px;
 }
 
 /* === BANDE RÉSERVATION (CTA) === */
@@ -1326,6 +1420,49 @@ footer > .footer-legal + p {
   transform: rotate(90deg);
 }
 
+.lightbox-prev,
+.lightbox-next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(20, 20, 22, 0.9);
+  border: 1px solid var(--gold-45);
+  color: var(--gold);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.lightbox-prev { left: 18px; }
+.lightbox-next { right: 18px; }
+
+.lightbox-prev:hover,
+.lightbox-next:hover {
+  background: var(--gold);
+  color: #100d02;
+}
+
+.lightbox-close:focus-visible,
+.lightbox-prev:focus-visible,
+.lightbox-next:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.lightbox-caption {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--gold-bright);
+  font-size: 0.95rem;
+  padding: 0 70px;
+}
+
 /* === BOUTON RETOUR EN HAUT === */
 .back-to-top {
   position: fixed;
@@ -1641,7 +1778,11 @@ form button:hover {
     grid-auto-rows: 200px;
   }
 
-  .gallery > picture:first-child img {
+  .gallery-realisations {
+    grid-auto-rows: auto;
+  }
+
+  .gallery-salon > :first-child img {
     grid-row: span 2;
   }
 
@@ -1726,8 +1867,22 @@ form button:hover {
     grid-auto-rows: 230px;
   }
 
-  .gallery > picture:first-child img {
+  .gallery-realisations {
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: auto;
+    gap: 10px;
+  }
+
+  .gallery-salon > :first-child img {
     grid-row: auto;
+  }
+
+  .gallery-salon > :nth-child(4):last-child img {
+    grid-column: auto;
+  }
+
+  .realisation-vide:nth-child(n + 3) {
+    display: none;
   }
 
   .cta-band {
