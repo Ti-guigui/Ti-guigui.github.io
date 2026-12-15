@@ -269,23 +269,45 @@
         </div>
       </div>
     </div>
+    <!-- NOUVEAU BARBIER : copie le bloc « member » ci-dessus (de la ligne class="member" à sa fermeture), colle-le ici,
+         puis change la photo (image/barber2.jpg), le prénom, le rôle, la phrase et les spécialités. -->
   </div>
 </section>
 
 <!-- GALERIE -->
 <section id="galerie" class="galerie">
   <span class="eyebrow">Galerie</span>
-  <h2>Le salon en images</h2>
+  <h2>Nos réalisations</h2>
+  <p class="section-intro">Dégradés, contours, barbes : quelques coupes réalisées au salon.</p>
 
-  <div class="gallery">
+  <!-- RÉALISATIONS
+       Pour ajouter une coupe :
+       1. dépose la photo dans /image/ (ex : coupe-01.jpg, format portrait de préférence) ;
+       2. remplace un bloc « emplacement libre » ci-dessous par ce modèle :
+       <figure class="realisation">
+         <img src="image/coupe-01.jpg" alt="Dégradé à blanc avec contour net, réalisé chez Star Barbershop" loading="lazy">
+         <figcaption>Dégradé à blanc</figcaption>
+       </figure>
+       Les emplacements libres ne s'affichent pas sur le site tant qu'au moins une vraie photo
+       est présente ; s'il n'y a aucune photo, un message « bientôt en ligne » s'affiche. -->
+  <div class="gallery gallery-realisations" data-gallery="realisations">
+    <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
+    <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
+    <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
+    <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
+    <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
+    <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
+  </div>
+  <p class="gallery-empty">Les photos de nos coupes arrivent bientôt. En attendant, retrouvez nos réalisations sur notre page Salonkee.</p>
+
+  <h3 class="gallery-subtitle">Le salon en images</h3>
+  <div class="gallery gallery-salon" data-gallery="salon">
     <img src="image/Salon1.JPEG" alt="Intérieur du salon Star Barbershop - vue 1" loading="lazy">
     <img src="image/Salon2.JPEG" alt="Intérieur du salon Star Barbershop - vue 2" loading="lazy">
     <img src="image/Salon3.JPEG" alt="Intérieur du salon Star Barbershop - vue 3" loading="lazy">
-    <!-- NOUVELLES PHOTOS : dépose tes fichiers dans /image/ (ex: Realisation1.jpg)
-         puis ajoute une ligne ici, sur ce modèle :
-         <img src="image/Realisation1.jpg" alt="Description de la coupe/réalisation" loading="lazy"> -->
+    <img src="image/Salon4.jpg" alt="Les fauteuils et postes de coupe du salon Star Barbershop" loading="lazy">
   </div>
-  <p class="gallery-note"><i class="fa-solid fa-hand-pointer"></i> Cliquez sur une photo pour l'agrandir — plus de réalisations sur notre page Salonkee.</p>
+  <p class="gallery-note"><i class="fa-solid fa-hand-pointer"></i> Cliquez sur une photo pour l'agrandir, puis utilisez les flèches pour passer à la suivante.</p>
 </section>
 
 <!-- RÉSERVATION -->
