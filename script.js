@@ -233,7 +233,10 @@ if (galleryImages.length) {
 
   galleryImages.forEach((img) => {
     img.addEventListener("click", () => {
-      lightboxImg.src = img.currentSrc || img.src;
+      // Ouvre la version la plus grande disponible (dernière entrée du srcset WebP)
+      const source = img.parentElement.tagName === "PICTURE" ? img.parentElement.querySelector("source") : null;
+      const full = source && img.currentSrc.endsWith(".webp") ? source.srcset.split(",").pop().trim().split(" ")[0] : "";
+      lightboxImg.src = full || img.currentSrc || img.src;
       lightboxImg.alt = img.alt || "";
       lightbox.style.display = "flex";
       document.body.style.overflow = "hidden";

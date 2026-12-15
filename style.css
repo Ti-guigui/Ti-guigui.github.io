@@ -249,6 +249,9 @@ nav a:focus-visible,
   background:
     linear-gradient(180deg, rgba(6, 6, 8, 0.82) 0%, rgba(6, 6, 8, 0.62) 45%, rgba(6, 6, 8, 0.9) 100%),
     url("image/hero.jpg") center / cover no-repeat;
+  background:
+    linear-gradient(180deg, rgba(6, 6, 8, 0.82) 0%, rgba(6, 6, 8, 0.62) 45%, rgba(6, 6, 8, 0.9) 100%),
+    image-set(url("image/hero.webp") type("image/webp"), url("image/hero.jpg") type("image/jpeg")) center / cover no-repeat;
   isolation: isolate;
 }
 
@@ -895,6 +898,15 @@ section.visible {
   background: var(--gold-12);
 }
 
+/* Les <picture> (WebP + repli JPEG) ne changent pas la mise en page */
+picture {
+  display: contents;
+}
+
+picture > source {
+  display: none;
+}
+
 /* === GALERIE === */
 .gallery {
   display: grid;
@@ -916,7 +928,7 @@ section.visible {
   transition: transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
 }
 
-.gallery img:first-child {
+.gallery > picture:first-child img {
   grid-row: span 2;
 }
 
@@ -945,6 +957,9 @@ section.visible {
   background:
     linear-gradient(rgba(6, 6, 8, 0.86), rgba(6, 6, 8, 0.9)),
     url("image/hero.jpg") center / cover no-repeat fixed;
+  background:
+    linear-gradient(rgba(6, 6, 8, 0.86), rgba(6, 6, 8, 0.9)),
+    image-set(url("image/hero.webp") type("image/webp"), url("image/hero.jpg") type("image/jpeg")) center / cover no-repeat fixed;
   border-top: 1px solid var(--gold-25);
   border-bottom: 1px solid var(--gold-25);
 }
@@ -1626,7 +1641,7 @@ form button:hover {
     grid-auto-rows: 200px;
   }
 
-  .gallery img:first-child {
+  .gallery > picture:first-child img {
     grid-row: span 2;
   }
 
@@ -1711,7 +1726,7 @@ form button:hover {
     grid-auto-rows: 230px;
   }
 
-  .gallery img:first-child {
+  .gallery > picture:first-child img {
     grid-row: auto;
   }
 

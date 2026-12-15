@@ -81,7 +81,7 @@
 
 <header class="header" id="header">
   <a href="#accueil" class="brand" aria-label="Star Barbershop — accueil">
-    <img src="image/logo.png" alt="Star Barbershop" class="logo">
+    <picture><source type="image/webp" srcset="image/logo.webp"><img src="image/logo.png" alt="Star Barbershop" class="logo" width="433" height="270"></picture>
   </a>
 
   <div class="burger" id="burger" role="button" tabindex="0" aria-label="Ouvrir le menu" aria-expanded="false">☰</div>
@@ -257,7 +257,10 @@
   <div class="team">
     <div class="member">
       <div class="member-photo">
-        <img src="image/barber1.jpg" alt="Moise, barbier chez Star Barbershop, spécialiste dégradés et styles modernes">
+        <picture>
+          <source type="image/webp" srcset="image/barber1.webp">
+          <img src="image/barber1.jpg" alt="Moise, barbier chez Star Barbershop, spécialiste dégradés et styles modernes" width="800" height="800" loading="lazy" decoding="async">
+        </picture>
       </div>
       <div class="member-info">
         <h3>Moise</h3>
@@ -278,12 +281,22 @@
   <h2>Le salon en images</h2>
 
   <div class="gallery">
-    <img src="image/Salon1.JPEG" alt="Intérieur du salon Star Barbershop - vue 1" loading="lazy">
-    <img src="image/Salon2.JPEG" alt="Intérieur du salon Star Barbershop - vue 2" loading="lazy">
-    <img src="image/Salon3.JPEG" alt="Intérieur du salon Star Barbershop - vue 3" loading="lazy">
-    <!-- NOUVELLES PHOTOS : dépose tes fichiers dans /image/ (ex: Realisation1.jpg)
+    <picture>
+      <source type="image/webp" srcset="image/salon1-800.webp 800w, image/salon1.webp 1600w" sizes="(max-width: 760px) 100vw, 510px">
+      <img src="image/salon1.jpg" alt="Intérieur du salon Star Barbershop - vue 1" width="1600" height="1200" loading="lazy" decoding="async">
+    </picture>
+    <picture>
+      <source type="image/webp" srcset="image/salon2-800.webp 800w, image/salon2.webp 1600w" sizes="(max-width: 760px) 100vw, 510px">
+      <img src="image/salon2.jpg" alt="Intérieur du salon Star Barbershop - vue 2" width="1600" height="1200" loading="lazy" decoding="async">
+    </picture>
+    <picture>
+      <source type="image/webp" srcset="image/salon3-800.webp 800w, image/salon3.webp 1600w" sizes="(max-width: 760px) 100vw, 510px">
+      <img src="image/salon3.jpg" alt="Intérieur du salon Star Barbershop - vue 3" width="1600" height="1200" loading="lazy" decoding="async">
+    </picture>
+    <!-- NOUVELLES PHOTOS : dépose tes fichiers dans /image/ en deux versions
+         (ex: realisation1.webp et realisation1.jpg, ~200 Ko chacune, 1600 px de large max)
          puis ajoute une ligne ici, sur ce modèle :
-         <img src="image/Realisation1.jpg" alt="Description de la coupe/réalisation" loading="lazy"> -->
+         <picture><source type="image/webp" srcset="image/realisation1.webp"><img src="image/realisation1.jpg" alt="Description de la coupe/réalisation" loading="lazy"></picture> -->
   </div>
   <p class="gallery-note"><i class="fa-solid fa-hand-pointer"></i> Cliquez sur une photo pour l'agrandir — plus de réalisations sur notre page Salonkee.</p>
 </section>
@@ -361,7 +374,7 @@
 <footer>
   <div class="footer-grid">
     <div class="footer-brand">
-      <img src="image/logo.png" alt="Star Barbershop" class="footer-logo">
+      <picture><source type="image/webp" srcset="image/logo.webp"><img src="image/logo.png" alt="Star Barbershop" class="footer-logo" width="433" height="270"></picture>
       <p>Barbier à Mourmelon-le-Grand. Coupes, barbe et rasage dans une ambiance chic et conviviale.</p>
       <p class="footer-rating">
         <span class="stars" aria-hidden="true"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span>

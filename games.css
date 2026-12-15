@@ -1192,6 +1192,7 @@
   transition: top 0.18s ease, left 0.18s ease, filter 0.15s ease;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
   background-image: url('image/puzzle-star-barbershop.jpg');
+  background-image: image-set(url('image/puzzle-star-barbershop.webp') type("image/webp"), url('image/puzzle-star-barbershop.jpg') type("image/jpeg"));
 }
 
 .puzzle-tile:hover {
