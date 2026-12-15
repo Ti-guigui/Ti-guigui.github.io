@@ -36,6 +36,9 @@
 
   <link rel="stylesheet" href="style.css" />
 
+  <!-- Contenu modifiable depuis l'espace admin (content.json) : chargé tôt pour éviter un clignotement -->
+  <script src="content.js"></script>
+
   <!-- Données structurées Schema.org (référencement local) -->
   <script type="application/ld+json">
   {
@@ -102,16 +105,16 @@
 <section id="accueil" class="hero">
   <div class="hero-content">
     <div class="hero-badges">
-      <span class="hero-badge"><i class="fa-solid fa-star"></i> 4,9/5 sur Google · 227 avis</span>
+      <span class="hero-badge" data-c="badgeAvis" data-c-icon="before"><i class="fa-solid fa-star"></i> 4,9/5 sur Google · 227 avis</span>
       <span class="hero-badge hero-status" id="open-status"><i class="fa-solid fa-circle"></i> Ouvert 7j/7</span>
     </div>
 
-    <p class="eyebrow">Barbier à Mourmelon-le-Grand</p>
-    <h1>Bienvenue chez <span>Star Barbershop</span></h1>
-    <p class="hero-sub">Un lieu convivial où tradition et modernité se rencontrent. Coupes, barbe et rasage soignés, dans une ambiance chic et masculine.</p>
+    <p class="eyebrow" data-c="accroche">Barbier à Mourmelon-le-Grand</p>
+    <h1>Bienvenue chez <span data-c="nom">Star Barbershop</span></h1>
+    <p class="hero-sub" data-c="slogan">Un lieu convivial où tradition et modernité se rencontrent. Coupes, barbe et rasage soignés, dans une ambiance chic et masculine.</p>
 
     <div class="hero-actions">
-      <a href="https://salonkee.fr/salon/star-barbershop?lang=fr"
+      <a href="https://salonkee.fr/salon/star-barbershop?lang=fr" data-c-href="reservation"
          target="_blank" rel="noopener" class="btn">
         <i class="fa-solid fa-calendar-check"></i> Réserver via Salonkee
       </a>
@@ -121,8 +124,8 @@
     </div>
 
     <div class="hero-meta">
-      <span><i class="fa-solid fa-location-dot"></i> 12 rue du Maréchal Foch, 51400 Mourmelon-le-Grand</span>
-      <span><i class="fa-solid fa-phone"></i> <a href="tel:+33982332702">09 82 33 27 02</a></span>
+      <span data-c="adresseComplete" data-c-icon="before"><i class="fa-solid fa-location-dot"></i> 12 rue du Maréchal Foch, 51400 Mourmelon-le-Grand</span>
+      <span><i class="fa-solid fa-phone"></i> <a href="tel:+33982332702" data-c-href="tel" data-c="telephone">09 82 33 27 02</a></span>
     </div>
   </div>
 </section>
@@ -131,19 +134,19 @@
 <section class="stats" aria-label="Chiffres clés">
   <div class="stats-grid">
     <div class="stat">
-      <span class="stat-num">4,9<i class="fa-solid fa-star"></i></span>
+      <span class="stat-num" data-c="note" data-c-icon="after">4,9<i class="fa-solid fa-star"></i></span>
       <span class="stat-label">Note Google</span>
     </div>
     <div class="stat">
-      <span class="stat-num">227</span>
+      <span class="stat-num" data-c="nombreAvis">227</span>
       <span class="stat-label">Avis clients</span>
     </div>
     <div class="stat">
-      <span class="stat-num">7j/7</span>
-      <span class="stat-label">Ouvert toute la semaine</span>
+      <span class="stat-num" data-c="joursCourt">7j/7</span>
+      <span class="stat-label" data-c="joursLabel">Ouvert toute la semaine</span>
     </div>
     <div class="stat">
-      <span class="stat-num">8</span>
+      <span class="stat-num" data-c="nbPrestations">8</span>
       <span class="stat-label">Prestations au menu</span>
     </div>
   </div>
@@ -159,7 +162,7 @@
 
     <div class="infos-box">
       <h3><i class="fa-solid fa-clock"></i> Horaires</h3>
-      <ul class="hours-list">
+      <ul class="hours-list" data-c-list="horaires">
         <li><span>Lundi</span><span>11h30 – 19h</span></li>
         <li><span>Mardi</span><span>09h – 19h</span></li>
         <li><span>Mercredi</span><span>09h – 19h</span></li>
@@ -173,7 +176,7 @@
 
     <div class="infos-box">
       <h3><i class="fa-solid fa-scissors"></i> Nos prestations</h3>
-      <ul class="price-list">
+      <ul class="price-list" data-c-list="prestations">
         <li><span class="svc">Coupe</span><span class="lead"></span><span class="price">15€</span></li>
         <li><span class="svc">Taille de barbe</span><span class="lead"></span><span class="price">10€</span></li>
         <li><span class="svc">Coupe + barbe</span><span class="lead"></span><span class="price">20€</span></li>
@@ -183,7 +186,7 @@
         <li><span class="svc">Rasage</span><span class="lead"></span><span class="price">10€</span></li>
         <li><span class="svc">Taper</span><span class="lead"></span><span class="price">15€</span></li>
       </ul>
-      <a href="https://salonkee.fr/salon/star-barbershop?lang=fr"
+      <a href="https://salonkee.fr/salon/star-barbershop?lang=fr" data-c-href="reservation"
          target="_blank" rel="noopener" class="btn box-cta">
         <i class="fa-solid fa-calendar-check"></i> Réserver un créneau
       </a>
@@ -198,7 +201,7 @@
   <h2>Pourquoi nous choisir&nbsp;?</h2>
   <p class="section-intro">Trois raisons qui font la réputation du salon auprès de nos clients.</p>
 
-  <div class="why-grid">
+  <div class="why-grid" data-c-list="atouts">
     <div class="why-box">
       <div class="why-icon"><i class="fa-solid fa-scissors"></i></div>
       <h3>Savoir-faire</h3>
@@ -234,10 +237,10 @@
         <i class="fa-solid fa-star"></i>
         <i class="fa-solid fa-star"></i>
       </div>
-      <p class="rating-count">227 avis sur Google</p>
+      <p class="rating-count" data-c="avisCompte">227 avis sur Google</p>
     </div>
     <div class="avis-body">
-      <p class="avis-text">Merci à tous nos clients pour leur confiance et leurs retours. Passez au salon et laissez-nous, vous aussi, votre avis sur Google.</p>
+      <p class="avis-text" data-c="texteAvis">Merci à tous nos clients pour leur confiance et leurs retours. Passez au salon et laissez-nous, vous aussi, votre avis sur Google.</p>
       <a href="https://www.google.com/maps/search/?api=1&query=Star+Barbershop+12+Rue+du+Mar%C3%A9chal+Foch+Mourmelon-le-Grand"
          target="_blank" rel="noopener"
          class="btn google-btn">
@@ -253,7 +256,7 @@
   <h2>Notre équipe</h2>
   <p class="section-intro">Des barbiers passionnés, à votre écoute pour un résultat qui vous ressemble.</p>
 
-  <div class="team">
+  <div class="team" data-c-list="equipe">
     <div class="member">
       <div class="member-photo">
         <img src="image/barber1.jpg" alt="Moise, barbier chez Star Barbershop, spécialiste dégradés et styles modernes">
@@ -268,8 +271,7 @@
         </div>
       </div>
     </div>
-    <!-- NOUVEAU BARBIER : copie le bloc « member » ci-dessus (de la ligne class="member" à sa fermeture), colle-le ici,
-         puis change la photo (image/barber2.jpg), le prénom, le rôle, la phrase et les spécialités. -->
+    <!-- L'équipe se gère dans l'espace admin (admin.html) : ce bloc n'est qu'une version de secours. -->
   </div>
 </section>
 
@@ -279,17 +281,10 @@
   <h2>Nos réalisations</h2>
   <p class="section-intro">Dégradés, contours, barbes : quelques coupes réalisées au salon.</p>
 
-  <!-- RÉALISATIONS
-       Pour ajouter une coupe :
-       1. dépose la photo dans /image/ (ex : coupe-01.jpg, format portrait de préférence) ;
-       2. remplace un bloc « emplacement libre » ci-dessous par ce modèle :
-       <figure class="realisation">
-         <img src="image/coupe-01.jpg" alt="Dégradé à blanc avec contour net, réalisé chez Star Barbershop" loading="lazy">
-         <figcaption>Dégradé à blanc</figcaption>
-       </figure>
-       Les emplacements libres ne s'affichent pas sur le site tant qu'au moins une vraie photo
-       est présente ; s'il n'y a aucune photo, un message « bientôt en ligne » s'affiche. -->
-  <div class="gallery gallery-realisations" data-gallery="realisations">
+  <!-- RÉALISATIONS et PHOTOS DU SALON : à ajouter depuis l'espace admin (admin.html, onglet Galerie).
+       Les photos listées ici ne sont qu'une version de secours : le site affiche celles de content.json.
+       Les emplacements « Photo à venir » ne s'affichent que tant qu'il n'y a aucune photo de coupe. -->
+  <div class="gallery gallery-realisations" data-gallery="realisations" data-c-list="realisations">
     <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
     <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
     <figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>
@@ -300,7 +295,7 @@
   <p class="gallery-empty">Les photos de nos coupes arrivent bientôt. En attendant, retrouvez nos réalisations sur notre page Salonkee.</p>
 
   <h3 class="gallery-subtitle">Le salon en images</h3>
-  <div class="gallery gallery-salon" data-gallery="salon">
+  <div class="gallery gallery-salon" data-gallery="salon" data-c-list="photosSalon">
     <img src="image/Salon1.JPEG" alt="Intérieur du salon Star Barbershop - vue 1" loading="lazy">
     <img src="image/Salon2.JPEG" alt="Intérieur du salon Star Barbershop - vue 2" loading="lazy">
     <img src="image/Salon3.JPEG" alt="Intérieur du salon Star Barbershop - vue 3" loading="lazy">
@@ -321,11 +316,11 @@
          à la place de ce commentaire. Les boutons ci-dessous restent en secours. -->
 
     <div class="cta-actions">
-      <a href="https://salonkee.fr/salon/star-barbershop?lang=fr"
+      <a href="https://salonkee.fr/salon/star-barbershop?lang=fr" data-c-href="reservation"
          target="_blank" rel="noopener" class="btn">
         <i class="fa-solid fa-calendar-check"></i> Réserver via Salonkee
       </a>
-      <a href="tel:+33982332702" class="btn btn-ghost">
+      <a href="tel:+33982332702" class="btn btn-ghost" data-c-href="tel" data-c="telephone" data-c-icon="before">
         <i class="fa-solid fa-phone"></i> 09 82 33 27 02
       </a>
     </div>
@@ -339,24 +334,24 @@
   <p class="section-intro">Nous vous accueillons au cœur de Mourmelon-le-Grand, à deux pas de la base militaire.</p>
 
   <div class="contact-grid">
-    <a class="contact-card" href="https://www.google.com/maps/search/?api=1&query=Star+Barbershop+12+Rue+du+Mar%C3%A9chal+Foch+Mourmelon-le-Grand" target="_blank" rel="noopener">
+    <a class="contact-card" data-c-href="maps" href="https://www.google.com/maps/search/?api=1&query=Star+Barbershop+12+Rue+du+Mar%C3%A9chal+Foch+Mourmelon-le-Grand" target="_blank" rel="noopener">
       <div class="contact-icon"><i class="fa-solid fa-location-dot"></i></div>
       <h3>Adresse</h3>
-      <p>12 rue du Maréchal Foch<br>51400 Mourmelon-le-Grand</p>
+      <p><span data-c="adresse">12 rue du Maréchal Foch</span><br><span data-c="cpVille">51400 Mourmelon-le-Grand</span></p>
       <span class="contact-link">Voir sur la carte <i class="fa-solid fa-arrow-right"></i></span>
     </a>
 
-    <a class="contact-card" href="tel:+33982332702">
+    <a class="contact-card" href="tel:+33982332702" data-c-href="tel">
       <div class="contact-icon"><i class="fa-solid fa-phone"></i></div>
       <h3>Téléphone</h3>
-      <p>09 82 33 27 02</p>
+      <p data-c="telephone">09 82 33 27 02</p>
       <span class="contact-link">Appeler le salon <i class="fa-solid fa-arrow-right"></i></span>
     </a>
 
-    <a class="contact-card" href="mailto:info@starbarbershop.fr">
+    <a class="contact-card" href="mailto:info@starbarbershop.fr" data-c-href="mailto">
       <div class="contact-icon"><i class="fa-solid fa-envelope"></i></div>
       <h3>E-mail</h3>
-      <p>info@starbarbershop.fr</p>
+      <p data-c="email">info@starbarbershop.fr</p>
       <span class="contact-link">Écrire un message <i class="fa-solid fa-arrow-right"></i></span>
     </a>
   </div>
@@ -383,10 +378,10 @@
   <div class="footer-grid">
     <div class="footer-brand">
       <img src="image/logo.png" alt="Star Barbershop" class="footer-logo">
-      <p>Barbier à Mourmelon-le-Grand. Coupes, barbe et rasage dans une ambiance chic et conviviale.</p>
+      <p data-c="piedDePage">Barbier à Mourmelon-le-Grand. Coupes, barbe et rasage dans une ambiance chic et conviviale.</p>
       <p class="footer-rating">
         <span class="stars" aria-hidden="true"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span>
-        4,9/5 · 227 avis Google
+        <span data-c="avisPied">4,9/5 · 227 avis Google</span>
       </p>
     </div>
 
@@ -402,10 +397,10 @@
 
     <div class="footer-col">
       <h3>Contact</h3>
-      <p><i class="fa-solid fa-location-dot"></i> 12 rue du Maréchal Foch, 51400 Mourmelon-le-Grand</p>
-      <p><i class="fa-solid fa-phone"></i> <a href="tel:+33982332702">09 82 33 27 02</a></p>
-      <p><i class="fa-solid fa-envelope"></i> <a href="mailto:info@starbarbershop.fr">info@starbarbershop.fr</a></p>
-      <p><i class="fa-solid fa-clock"></i> Ouvert 7 jours sur 7</p>
+      <p data-c="adresseComplete" data-c-icon="before"><i class="fa-solid fa-location-dot"></i> 12 rue du Maréchal Foch, 51400 Mourmelon-le-Grand</p>
+      <p><i class="fa-solid fa-phone"></i> <a href="tel:+33982332702" data-c-href="tel" data-c="telephone">09 82 33 27 02</a></p>
+      <p><i class="fa-solid fa-envelope"></i> <a href="mailto:info@starbarbershop.fr" data-c-href="mailto" data-c="email">info@starbarbershop.fr</a></p>
+      <p data-c="joursLong" data-c-icon="before"><i class="fa-solid fa-clock"></i> Ouvert 7 jours sur 7</p>
     </div>
   </div>
 

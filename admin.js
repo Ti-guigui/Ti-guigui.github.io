@@ -1,0 +1,597 @@
+// =========================================================
+// ESPACE ADMINISTRATEUR — Star Barbershop
+// ---------------------------------------------------------
+// Le site est hébergé sur GitHub Pages (pas de serveur). L'espace admin
+// modifie donc directement les fichiers du dépôt GitHub grâce à une clé
+// d'accès personnelle (fine-grained token, droit « Contents » seulement) :
+//   - content.json : textes, horaires, tarifs, équipe, galerie, annonce ;
+//   - image/uploads/ : photos envoyées (redimensionnées dans le navigateur) ;
+//   - n'importe quel fichier texte du site (onglet « Fichiers avancés »).
+// Chaque enregistrement crée un commit ; GitHub Pages republie le site en ~1 minute.
+// =========================================================
+(function () {
+  "use strict";
+
+  const REPO = { owner: "Ti-guigui", name: "Ti-guigui.github.io", branch: "main" };
+  const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
+  const TOKEN_KEY = "adminToken";
+  const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
+    name: "Admin Star Barbershop",
+    description: "Espace administrateur du site starbarbershop.fr (admin.html)",
+    expires_in: "366",
+    contents: "write",
+  }).toString();
+
+  const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+  const ICONS = [
+    ["fa-scissors", "Ciseaux"], ["fa-crown", "Couronne"], ["fa-chair", "Fauteuil"], ["fa-star", "Étoile"],
+    ["fa-gem", "Diamant"], ["fa-heart", "Cœur"], ["fa-thumbs-up", "Pouce"], ["fa-clock", "Horloge"],
+    ["fa-user-tie", "Barbier"], ["fa-spray-can-sparkles", "Produits"], ["fa-mug-hot", "Café"], ["fa-medal", "Médaille"],
+  ];
+
+  const state = {
+    token: null,
+    content: null,   // contenu en cours d'édition
+    saved: "",       // dernière version publiée (JSON), pour savoir s'il y a des changements
+    sha: null,       // version de content.json sur GitHub
+    tab: "accueil",
+    localImages: {}, // photos envoyées mais pas encore en ligne : chemin -> aperçu local
+  };
+
+  // ---------- Outils ----------
+  const $ = (sel) => document.querySelector(sel);
+
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "value") el.value = v;
+      else if (k === "checked") el.checked = !!v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of children.flat()) {
+      if (c == null || c === false) continue;
+      el.append(c.nodeType ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  const icon = (name) => h("i", { class: `fa-solid ${name}`, "aria-hidden": "true" });
+
+  let toastTimer;
+  function toast(msg, kind) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.className = `toast show ${kind || ""}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.className = "toast"), kind === "error" ? 7000 : 3500);
+  }
+
+  function utf8ToB64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64) {
+    const bin = atob(b64.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  // ---------- API GitHub ----------
+  async function gh(path, opts) {
+    const res = await fetch(API + path, Object.assign({}, opts, {
+      headers: {
+        Authorization: `Bearer ${state.token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(opts && opts.body ? { "Content-Type": "application/json" } : {}),
+      },
+    }));
+    if (!res.ok) {
+      let detail = "";
+      try { detail = (await res.json()).message || ""; } catch (e) { /* vide */ }
+      const err = new Error(detail || `Erreur ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return res.status === 204 ? null : res.json();
+  }
+
+  async function getFile(path) {
+    const data = await gh(`/contents/${encodeURI(path)}?ref=${REPO.branch}&t=${Date.now()}`);
+    return { text: b64ToUtf8(data.content), sha: data.sha };
+  }
+
+  async function putFile(path, base64, sha, message) {
+    const body = { message, content: base64, branch: REPO.branch };
+    if (sha) body.sha = sha;
+    const data = await gh(`/contents/${encodeURI(path)}`, { method: "PUT", body: JSON.stringify(body) });
+    return data.content.sha;
+  }
+
+  function explain(err) {
+    if (err.status === 401) return "Clé d'accès refusée : elle a peut-être expiré. Reconnectez-vous avec une nouvelle clé.";
+    if (err.status === 403) return "La clé n'a pas le droit de modifier le site. Vérifiez que « Contents » est sur « Read and write ».";
+    if (err.status === 404) return "Dépôt introuvable avec cette clé. Avez-vous bien choisi le dépôt Ti-guigui.github.io ?";
+    if (err.status === 409 || err.status === 422) return "Le fichier a été modifié entre-temps. Rechargez la page puis recommencez.";
+    if (err instanceof TypeError) return "Impossible de joindre GitHub. Vérifiez votre connexion internet.";
+    return err.message;
+  }
+
+  // ---------- Connexion ----------
+  function showLogin(error) {
+    $("#app").hidden = true;
+    $("#login").hidden = false;
+    $("#login-error").textContent = error || "";
+    $("#token-link").href = TOKEN_URL;
+  }
+
+  async function connect(token, remember) {
+    state.token = token;
+    const repo = await gh("");
+    if (!repo.permissions || !repo.permissions.push) {
+      const e = new Error("");
+      e.status = 403;
+      throw e;
+    }
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+    await loadContent();
+    $("#login").hidden = true;
+    $("#app").hidden = false;
+    renderTabs();
+    render();
+  }
+
+  async function loadContent() {
+    const f = await getFile("content.json");
+    state.content = JSON.parse(f.text);
+    state.sha = f.sha;
+    state.saved = JSON.stringify(state.content);
+    updateSaveState();
+  }
+
+  $("#login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || $("#login-form button");
+    btn.disabled = true;
+    $("#login-error").textContent = "";
+    try {
+      await connect($("#token").value.trim(), $("#remember").checked);
+    } catch (err) {
+      state.token = null;
+      $("#login-error").textContent = explain(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("#logout").addEventListener("click", () => {
+    if (isDirty() && !confirm("Des modifications ne sont pas publiées. Se déconnecter quand même ?")) return;
+    localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    state.token = null;
+    state.content = null;
+    state.saved = "";
+    $("#token").value = "";
+    showLogin();
+  });
+
+  // ---------- Enregistrement ----------
+  const isDirty = () => state.content && JSON.stringify(state.content) !== state.saved;
+
+  function changed() {
+    updateSaveState();
+  }
+
+  function updateSaveState() {
+    const dirty = isDirty();
+    $("#publish").disabled = !dirty;
+    $("#save-state").textContent = dirty ? "Modifications non publiées" : "Tout est publié";
+    $("#save-state").classList.toggle("dirty", !!dirty);
+  }
+
+  window.addEventListener("beforeunload", (e) => {
+    if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  $("#publish").addEventListener("click", async () => {
+    const btn = $("#publish");
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Publication…';
+    try {
+      const json = JSON.stringify(state.content, null, 2) + "\n";
+      try {
+        state.sha = await putFile("content.json", utf8ToB64(json), state.sha, "Admin : mise à jour du contenu du site");
+      } catch (err) {
+        if (err.status !== 409 && err.status !== 422) throw err;
+        // Modifié ailleurs (autre appareil) : on reprend la version en ligne
+        if (!confirm("Le contenu a été modifié depuis un autre appareil. Remplacer par vos modifications ?")) throw err;
+        const latest = await getFile("content.json");
+        state.sha = await putFile("content.json", utf8ToB64(json), latest.sha, "Admin : mise à jour du contenu du site");
+      }
+      state.saved = JSON.stringify(state.content);
+      toast("Publié ! Le site sera à jour d'ici une à deux minutes.", "ok");
+      if (state.tab === "accueil") render();
+    } catch (err) {
+      toast(explain(err), "error");
+    } finally {
+      btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Publier';
+      updateSaveState();
+    }
+  });
+
+  $("#preview").addEventListener("click", () => {
+    localStorage.setItem("adminPreview", JSON.stringify(state.content));
+    window.open("index.html?apercu=1", "_blank", "noopener");
+  });
+
+  // ---------- Photos ----------
+  // Redimensionne la photo (1600 px max) et l'enregistre en JPEG dans image/uploads/
+  function resizeImage(file, max) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Format de photo non reconnu. Essayez une photo JPEG ou PNG.")); };
+      img.src = url;
+    });
+  }
+
+  function slug(text) {
+    return String(text || "photo").normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "photo";
+  }
+
+  async function uploadPhoto(file, hint) {
+    const dataUrl = await resizeImage(file, 1600);
+    const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+    const path = `image/uploads/${stamp}-${slug(hint || file.name.replace(/\.[^.]+$/, ""))}.jpg`;
+    await putFile(path, dataUrl.split(",")[1], null, `Admin : ajout de la photo ${path}`);
+    state.localImages[path] = dataUrl;
+    return path;
+  }
+
+  const imgSrc = (path) => state.localImages[path] || path;
+
+  // Bloc « photo » : aperçu + bouton pour changer
+  function photoField(obj, key, hint, label) {
+    const preview = h("div", { class: "photo-preview" },
+      obj[key] ? h("img", { src: imgSrc(obj[key]), alt: "" }) : h("span", {}, icon("fa-image"), " Aucune photo"));
+    const input = h("input", { type: "file", accept: "image/*", hidden: true });
+    const btn = h("button", { type: "button", class: "btn btn-small btn-ghost", onclick: () => input.click() },
+      icon("fa-upload"), obj[key] ? " Changer la photo" : " Ajouter une photo");
+    input.addEventListener("change", async () => {
+      const file = input.files[0];
+      if (!file) return;
+      btn.disabled = true;
+      btn.textContent = "Envoi en cours…";
+      try {
+        obj[key] = await uploadPhoto(file, typeof hint === "function" ? hint() : hint);
+        changed();
+        toast("Photo envoyée. Pensez à cliquer sur « Publier ».", "ok");
+      } catch (err) {
+        toast(explain(err), "error");
+      }
+      render();
+    });
+    return h("div", { class: "photo-field" }, label ? h("span", { class: "label" }, label) : null, preview, btn, input);
+  }
+
+  // ---------- Champs ----------
+  function field(label, obj, key, opts) {
+    opts = opts || {};
+    const id = `f-${Math.random().toString(36).slice(2, 9)}`;
+    let input;
+    if (opts.type === "textarea") {
+      input = h("textarea", { id, rows: opts.rows || 3, placeholder: opts.placeholder || "" });
+      input.value = obj[key] == null ? "" : obj[key];
+    } else if (opts.type === "select") {
+      input = h("select", { id }, opts.options.map(([v, l]) => h("option", { value: v }, l)));
+      input.value = obj[key];
+    } else {
+      input = h("input", { id, type: opts.type || "text", value: obj[key] == null ? "" : obj[key], placeholder: opts.placeholder || "", step: opts.step, min: opts.min, max: opts.max });
+    }
+    input.addEventListener("input", () => {
+      let v = input.value;
+      if (opts.type === "number") v = v === "" ? 0 : Number(v);
+      if (opts.parse) v = opts.parse(v);
+      obj[key] = v;
+      if (opts.onChange) opts.onChange(v);
+      changed();
+    });
+    return h("div", { class: `field ${opts.wide ? "wide" : ""}` },
+      h("label", { for: id }, label), input, opts.help ? h("small", {}, opts.help) : null);
+  }
+
+  // Liste éditable (ajouter, monter, descendre, supprimer)
+  function listEditor(arr, renderItem, makeItem, addLabel, opts) {
+    opts = opts || {};
+    const wrap = h("div", { class: `list ${opts.grid ? "list-grid" : ""}` });
+    arr.forEach((item, i) => {
+      const tools = h("div", { class: "item-tools" },
+        h("button", { type: "button", class: "icon-btn", title: "Monter", "aria-label": "Monter", disabled: i === 0,
+          onclick: () => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; changed(); render(); } }, icon("fa-arrow-up")),
+        h("button", { type: "button", class: "icon-btn", title: "Descendre", "aria-label": "Descendre", disabled: i === arr.length - 1,
+          onclick: () => { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; changed(); render(); } }, icon("fa-arrow-down")),
+        h("button", { type: "button", class: "icon-btn danger", title: "Supprimer", "aria-label": "Supprimer",
+          onclick: () => { if (confirm("Supprimer cet élément ?")) { arr.splice(i, 1); changed(); render(); } } }, icon("fa-trash")));
+      wrap.append(h("div", { class: "item" }, renderItem(item, i), tools));
+    });
+    wrap.append(h("button", { type: "button", class: "btn btn-ghost add-btn", onclick: () => { arr.push(makeItem()); changed(); render(); } },
+      icon("fa-plus"), " ", addLabel));
+    return wrap;
+  }
+
+  const card = (title, intro, ...body) =>
+    h("section", { class: "card" }, h("h2", {}, title), intro ? h("p", { class: "muted" }, intro) : null, ...body);
+
+  // ---------- Onglets ----------
+  const TABS = [
+    { id: "accueil", label: "Tableau de bord", icon: "fa-gauge", render: renderDashboard },
+    { id: "salon", label: "Infos du salon", icon: "fa-store", render: renderSalon },
+    { id: "horaires", label: "Horaires", icon: "fa-clock", render: renderHoraires },
+    { id: "prestations", label: "Tarifs", icon: "fa-tag", render: renderPrestations },
+    { id: "equipe", label: "Équipe", icon: "fa-users", render: renderEquipe },
+    { id: "galerie", label: "Galerie photos", icon: "fa-images", render: renderGalerie },
+    { id: "textes", label: "Textes & atouts", icon: "fa-pen-nib", render: renderTextes },
+    { id: "fichiers", label: "Fichiers avancés", icon: "fa-code", render: renderFichiers },
+  ];
+
+  function renderTabs() {
+    const nav = $("#tabs");
+    nav.innerHTML = "";
+    TABS.forEach((t) => {
+      nav.append(h("button", {
+        type: "button", class: `tab ${state.tab === t.id ? "active" : ""}`, "aria-current": state.tab === t.id ? "page" : null,
+        onclick: () => { state.tab = t.id; location.hash = t.id; renderTabs(); render(); },
+      }, icon(t.icon), h("span", {}, t.label)));
+    });
+  }
+
+  function render() {
+    const tab = TABS.find((t) => t.id === state.tab) || TABS[0];
+    $("#panel-title").textContent = tab.label;
+    const panel = $("#panel");
+    const scroll = window.scrollY;
+    panel.innerHTML = "";
+    panel.append(tab.render());
+    window.scrollTo(0, scroll);
+    updateSaveState();
+  }
+
+  // --- Tableau de bord ---
+  function renderDashboard() {
+    const c = state.content;
+    const frag = h("div", { class: "stack" });
+
+    frag.append(card("Bandeau d'annonce",
+      "Un message affiché en haut du site : fermeture exceptionnelle, congés, offre du moment…",
+      h("label", { class: "switch" },
+        h("input", { type: "checkbox", checked: c.annonce.active, onchange: (e) => { c.annonce.active = e.target.checked; changed(); } }),
+        h("span", {}, "Afficher le bandeau sur le site")),
+      field("Message", c.annonce, "texte", { type: "textarea", rows: 2, wide: true, placeholder: "Ex. : Fermeture exceptionnelle le 25 décembre." })));
+
+    const shortcuts = h("div", { class: "shortcuts" },
+      TABS.filter((t) => !["accueil", "fichiers"].includes(t.id)).map((t) =>
+        h("button", { type: "button", class: "shortcut", onclick: () => { state.tab = t.id; renderTabs(); render(); } },
+          icon(t.icon), h("span", {}, t.label))));
+    frag.append(card("Que voulez-vous modifier ?", null, shortcuts));
+
+    const history = h("ul", { class: "history" }, h("li", { class: "muted" }, "Chargement…"));
+    gh(`/commits?sha=${REPO.branch}&per_page=6`).then((commits) => {
+      history.innerHTML = "";
+      commits.forEach((cm) => {
+        const d = new Date(cm.commit.author.date);
+        history.append(h("li", {},
+          h("span", { class: "when" }, d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })),
+          h("span", {}, cm.commit.message.split("\n")[0])));
+      });
+    }).catch(() => { history.innerHTML = '<li class="muted">Historique indisponible.</li>'; });
+    frag.append(card("Dernières modifications du site", "Après « Publier », le site se met à jour en une à deux minutes.", history));
+    return frag;
+  }
+
+  // --- Infos du salon ---
+  function renderSalon() {
+    const s = state.content.salon;
+    const a = state.content.avis;
+    return h("div", { class: "stack" },
+      card("Coordonnées", "Elles sont reprises partout sur la page d'accueil (haut de page, contact, pied de page) et pour Google.",
+        h("div", { class: "grid" },
+          field("Nom du salon", s, "nom"),
+          field("Téléphone", s, "telephone", { placeholder: "09 82 33 27 02" }),
+          field("E-mail", s, "email", { type: "email" }),
+          field("Adresse", s, "adresse"),
+          field("Code postal", s, "codePostal"),
+          field("Ville", s, "ville"),
+          field("Lien de réservation (Salonkee)", s, "lienReservation", { type: "url", wide: true }))),
+      card("Avis Google", "Mettez à jour la note et le nombre d'avis affichés sur le site.",
+        h("div", { class: "grid" },
+          field("Note sur 5", a, "note", { type: "number", step: "0.1", min: "0", max: "5" }),
+          field("Nombre d'avis", a, "nombre", { type: "number", step: "1", min: "0" }),
+          field("Texte de la section avis", a, "texte", { type: "textarea", wide: true }))));
+  }
+
+  // --- Horaires ---
+  function renderHoraires() {
+    const rows = state.content.horaires.map((d) => {
+      const times = h("div", { class: "times" },
+        h("input", { type: "time", value: d.ouverture, "aria-label": `${d.jour} : ouverture`, disabled: d.ferme,
+          oninput: (e) => { d.ouverture = e.target.value; changed(); } }),
+        h("span", {}, "à"),
+        h("input", { type: "time", value: d.fermeture, "aria-label": `${d.jour} : fermeture`, disabled: d.ferme,
+          oninput: (e) => { d.fermeture = e.target.value; changed(); } }));
+      return h("div", { class: `day-row ${d.ferme ? "closed" : ""}` },
+        h("strong", {}, d.jour),
+        h("label", { class: "check" },
+          h("input", { type: "checkbox", checked: d.ferme, onchange: (e) => { d.ferme = e.target.checked; changed(); render(); } }),
+          " Fermé"),
+        times);
+    });
+    return card("Horaires d'ouverture",
+      "Le badge « Ouvert / Fermé » du site et la ligne du jour s'adaptent automatiquement. Pour un jour de fermeture exceptionnel, utilisez plutôt le bandeau d'annonce (Tableau de bord).",
+      h("div", { class: "days" }, rows));
+  }
+
+  // --- Tarifs ---
+  function renderPrestations() {
+    return card("Prestations et tarifs", "L'ordre ici est celui affiché sur le site.",
+      listEditor(state.content.prestations,
+        (p) => h("div", { class: "grid grid-price" },
+          field("Prestation", p, "nom"),
+          field("Prix", p, "prix", { placeholder: "15€" })),
+        () => ({ nom: "Nouvelle prestation", prix: "15€" }),
+        "Ajouter une prestation"));
+  }
+
+  // --- Équipe ---
+  function renderEquipe() {
+    return card("L'équipe", "Ajoutez chaque barbier avec sa photo (format carré ou portrait de préférence).",
+      listEditor(state.content.equipe,
+        (m) => h("div", { class: "member-edit" },
+          photoField(m, "photo", () => m.nom),
+          h("div", { class: "grid" },
+            field("Prénom", m, "nom"),
+            field("Rôle", m, "role", { placeholder: "Barbier" }),
+            field("Phrase de présentation", m, "description", { wide: true }),
+            field("Spécialités (séparées par des virgules)", { v: (m.specialites || []).join(", ") }, "v",
+              { wide: true, onChange: (v) => { m.specialites = v.split(",").map((x) => x.trim()).filter(Boolean); } }))),
+        () => ({ nom: "Prénom", role: "Barbier", description: "", photo: "", specialites: [] }),
+        "Ajouter un membre"));
+  }
+
+  // --- Galerie ---
+  function renderGalerie() {
+    const c = state.content;
+    return h("div", { class: "stack" },
+      card("Nos réalisations", "Photos de coupes et de barbes. Format portrait de préférence. Tant qu'il n'y en a aucune, le site affiche « Photo à venir ».",
+        listEditor(c.realisations,
+          (r) => h("div", { class: "member-edit" },
+            photoField(r, "photo", () => r.legende || "coupe"),
+            h("div", { class: "grid" },
+              field("Légende (affichée sur la photo)", r, "legende", { placeholder: "Dégradé à blanc", wide: true }),
+              field("Description pour Google et les malvoyants", r, "alt", { placeholder: "Dégradé à blanc avec contour net, réalisé au salon", wide: true }))),
+          () => ({ photo: "", legende: "", alt: "" }),
+          "Ajouter une réalisation", { grid: true })),
+      card("Le salon en images", "Photos de l'intérieur et de la devanture.",
+        listEditor(c.photosSalon,
+          (p) => h("div", { class: "member-edit" },
+            photoField(p, "photo", "salon"),
+            h("div", { class: "grid" },
+              field("Description de la photo", p, "alt", { wide: true }))),
+          () => ({ photo: "", alt: "" }),
+          "Ajouter une photo du salon", { grid: true })));
+  }
+
+  // --- Textes & atouts ---
+  function renderTextes() {
+    const s = state.content.salon;
+    return h("div", { class: "stack" },
+      card("Haut de page", null,
+        h("div", { class: "grid" },
+          field("Petite phrase au-dessus du titre", s, "accroche", { wide: true }),
+          field("Texte de présentation", s, "slogan", { type: "textarea", wide: true }),
+          field("Texte du pied de page", s, "piedDePage", { type: "textarea", wide: true }))),
+      card("« Pourquoi nous choisir ? »", "Les atouts du salon, avec une icône chacun.",
+        listEditor(state.content.atouts,
+          (a) => h("div", { class: "grid" },
+            field("Icône", a, "icone", { type: "select", options: ICONS }),
+            field("Titre", a, "titre"),
+            field("Texte", a, "texte", { type: "textarea", rows: 2, wide: true })),
+          () => ({ icone: "fa-star", titre: "Nouvel atout", texte: "" }),
+          "Ajouter un atout")));
+  }
+
+  // --- Fichiers avancés ---
+  const EDITABLE = /\.(html|css|js|json|txt|xml|svg|md)$|^CNAME$/i;
+  const files = { list: null, path: "", text: "", sha: null, crlf: false };
+
+  function renderFichiers() {
+    const box = h("div", { class: "stack" });
+    const select = h("select", { "aria-label": "Fichier à modifier" }, h("option", { value: "" }, "Choisir un fichier…"));
+    const editor = h("textarea", { class: "code", spellcheck: "false", rows: 24, disabled: !files.path });
+    editor.value = files.text;
+    const save = h("button", { type: "button", class: "btn", disabled: !files.path }, icon("fa-floppy-disk"), " Enregistrer ce fichier");
+
+    const fill = () => {
+      files.list.forEach((p) => select.append(h("option", { value: p }, p)));
+      select.value = files.path;
+    };
+    if (files.list) fill();
+    else gh(`/git/trees/${REPO.branch}?recursive=1`).then((tree) => {
+      files.list = tree.tree.filter((t) => t.type === "blob" && EDITABLE.test(t.path.split("/").pop())).map((t) => t.path);
+      fill();
+    }).catch((err) => toast(explain(err), "error"));
+
+    select.addEventListener("change", async () => {
+      if (!select.value) return;
+      editor.disabled = true;
+      editor.value = "Chargement…";
+      try {
+        const f = await getFile(select.value);
+        files.path = select.value;
+        files.crlf = f.text.includes("\r\n");
+        files.text = f.text.replace(/\r\n/g, "\n");
+        files.sha = f.sha;
+        editor.value = files.text;
+        editor.disabled = false;
+        save.disabled = false;
+      } catch (err) {
+        toast(explain(err), "error");
+      }
+    });
+    editor.addEventListener("input", () => { files.text = editor.value; });
+
+    save.addEventListener("click", async () => {
+      if (files.path === "content.json") {
+        try { JSON.parse(files.text); } catch (e) { toast("Ce JSON contient une erreur : " + e.message, "error"); return; }
+      }
+      if (!confirm(`Enregistrer ${files.path} directement sur le site ?`)) return;
+      save.disabled = true;
+      try {
+        const text = files.crlf ? files.text.replace(/\n/g, "\r\n") : files.text;
+        files.sha = await putFile(files.path, utf8ToB64(text), files.sha, `Admin : modification de ${files.path}`);
+        toast("Fichier enregistré. Le site sera à jour d'ici une à deux minutes.", "ok");
+        if (files.path === "content.json") await loadContent();
+      } catch (err) {
+        toast(explain(err), "error");
+      }
+      save.disabled = false;
+    });
+
+    box.append(card("Modifier n'importe quel fichier du site",
+      "Pour les pages qui n'ont pas d'onglet dédié (mentions légales, confidentialité, jeux…) ou le code. Attention : une erreur ici peut casser l'affichage. GitHub garde l'historique, chaque version peut être restaurée.",
+      h("div", { class: "file-bar" }, select, save), editor));
+    return box;
+  }
+
+  // ---------- Démarrage ----------
+  const initial = location.hash.slice(1);
+  if (TABS.some((t) => t.id === initial)) state.tab = initial;
+
+  const saved = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+  if (saved) {
+    connect(saved, !!localStorage.getItem(TOKEN_KEY)).catch((err) => {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      state.token = null;
+      showLogin(explain(err));
+    });
+  } else {
+    showLogin();
+  }
+})();

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Espace administrateur — Star Barbershop</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- CONNEXION -->
+<main id="login" class="login" hidden>
+  <div class="login-card">
+    <img src="image/logo.png" alt="Star Barbershop" class="login-logo">
+    <h1>Espace administrateur</h1>
+    <p class="muted">Modifiez les horaires, les tarifs, l'équipe, les photos et tous les textes du site.</p>
+
+    <form id="login-form">
+      <label for="token">Clé d'accès GitHub</label>
+      <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" required>
+      <label class="check"><input id="remember" type="checkbox" checked> Rester connecté sur cet appareil</label>
+      <button class="btn" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Se connecter</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+
+    <details class="help">
+      <summary>Comment obtenir ma clé d'accès ? (une seule fois, 2 minutes)</summary>
+      <ol>
+        <li>Connectez-vous à GitHub avec le compte propriétaire du site, puis ouvrez
+          <a id="token-link" href="#" target="_blank" rel="noopener">ce formulaire de création de clé</a> (déjà pré-rempli).</li>
+        <li>Dans <strong>Repository access</strong>, choisissez <strong>Only select repositories</strong> puis le dépôt <strong>Ti-guigui.github.io</strong>.</li>
+        <li>Vérifiez que <strong>Contents</strong> est sur <strong>Read and write</strong> (c'est déjà réglé par le lien).</li>
+        <li>Cliquez sur <strong>Generate token</strong>, copiez la clé (elle commence par <code>github_pat_</code>) et collez-la ci-dessus.</li>
+      </ol>
+      <p class="muted">La clé reste uniquement sur cet appareil. Elle ne donne accès qu'au site, et vous pouvez la supprimer à tout moment depuis GitHub. Ne la partagez avec personne.</p>
+    </details>
+  </div>
+</main>
+
+<!-- ESPACE ADMIN -->
+<div id="app" class="app" hidden>
+  <aside class="sidebar">
+    <div class="side-brand">
+      <img src="image/logo.png" alt="">
+      <span>Admin</span>
+    </div>
+    <nav id="tabs" class="tabs" aria-label="Sections"></nav>
+    <div class="side-foot">
+      <a class="side-link" href="./" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Voir le site</a>
+      <button id="logout" class="side-link" type="button"><i class="fa-solid fa-right-from-bracket"></i> Se déconnecter</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="panel-title">Tableau de bord</h1>
+      <div class="actions">
+        <span id="save-state" class="save-state"></span>
+        <button id="preview" class="btn btn-ghost" type="button"><i class="fa-solid fa-eye"></i> Aperçu</button>
+        <button id="publish" class="btn" type="button" disabled><i class="fa-solid fa-cloud-arrow-up"></i> Publier</button>
+      </div>
+    </header>
+    <div id="panel" class="panel"></div>
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="admin.js"></script>
+</body>
+</html>

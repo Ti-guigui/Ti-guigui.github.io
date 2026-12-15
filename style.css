@@ -1975,3 +1975,16 @@ form button:hover {
     transition: none;
   }
 }
+/* === BANDEAU D'ANNONCE (géré dans l'espace admin) === */
+.site-annonce {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--gold);
+  color: #0c0c0d;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-align: center;
+}

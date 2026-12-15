@@ -20,6 +20,11 @@ jobs:
         run: |
           node --check games.js
           node --check script.js
+          node --check content.js
+          node --check admin.js
+
+      - name: content.json valide
+        run: node -e 'JSON.parse(require("fs").readFileSync("content.json", "utf8")); console.log("content.json OK")'
 
       - name: Équilibre CSS et balises HTML
         run: |
@@ -27,12 +32,12 @@ jobs:
           const fs = require("fs");
           const css = fs.readFileSync("games.css", "utf8");
           const style = fs.readFileSync("style.css", "utf8");
-          for (const [name, src] of [["games.css", css], ["style.css", style]]) {
+          for (const [name, src] of [["games.css", css], ["style.css", style], ["admin.css", fs.readFileSync("admin.css", "utf8")]]) {
             const o = (src.match(/{/g) || []).length;
             const c = (src.match(/}/g) || []).length;
             if (o !== c) { console.error(`${name}: accolades déséquilibrées ${o}/${c}`); process.exit(1); }
           }
-          const pages = ["index.html", "jeux.html", "mentions-legales.html", "politique-de-confidentialite.html"];
+          const pages = ["index.html", "jeux.html", "mentions-legales.html", "politique-de-confidentialite.html", "admin.html"];
           for (const f of pages) {
             const h = fs.readFileSync(f, "utf8");
             for (const t of ["div", "section", "button", "footer", "header", "nav"]) {
