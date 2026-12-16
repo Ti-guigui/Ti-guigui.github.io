@@ -72,22 +72,12 @@ function updateHeaderAndNav() {
 }
 
 // ===============================
-// SURBRILLANCE DU JOUR ACTUEL (HORAIRES)
+// HORAIRES : JOUR ACTUEL + STATUT OUVERT / FERMÉ (badge du hero)
 // ===============================
-// On cible uniquement les lignes du 1er .infos-box (Horaires) de la page d'accueil.
-const days = document.querySelectorAll("#infos .infos-box:first-child li");
-// 0 = dimanche, 1 = lundi...
-const today = new Date().getDay();
-const dayIndex = today === 0 ? 6 : today - 1; // Lundi = index 0
-days.forEach((day, index) => {
-  if (index === dayIndex) day.classList.add("today");
-});
-
-// ===============================
-// STATUT OUVERT / FERMÉ (badge du hero)
-// ===============================
-// [ouverture, fermeture] en heures décimales, du lundi au dimanche
-const SCHEDULE = [
+// [ouverture, fermeture] en heures décimales, du lundi au dimanche (null = fermé).
+// Valeurs de secours : content.js envoie les vraies horaires (content.json, modifiables
+// dans l'espace admin) via l'événement « site:content ».
+let SCHEDULE = [
   [11.5, 19], // lundi
   [9, 19],    // mardi
   [9, 19],    // mercredi
@@ -103,28 +93,52 @@ function formatHour(h) {
   return minutes > 0 ? `${hours}h${String(minutes).padStart(2, "0")}` : `${hours}h`;
 }
 
-const statusEl = document.getElementById("open-status");
-if (statusEl) {
-  const now = new Date();
-  const jsDay = now.getDay();
-  const idx = jsDay === 0 ? 6 : jsDay - 1;
-  const current = now.getHours() + now.getMinutes() / 60;
-  const [open, close] = SCHEDULE[idx];
+const DAY_NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
-  if (current >= open && current < close) {
+function updateHours() {
+  // 0 = dimanche, 1 = lundi... -> Lundi = index 0
+  const now = new Date();
+  const idx = now.getDay() === 0 ? 6 : now.getDay() - 1;
+
+  // On cible uniquement les lignes du 1er .infos-box (Horaires) de la page d'accueil.
+  document.querySelectorAll("#infos .infos-box:first-child li").forEach((day, index) => {
+    day.classList.toggle("today", index === idx);
+  });
+
+  const statusEl = document.getElementById("open-status");
+  if (!statusEl) return;
+  statusEl.classList.remove("is-open", "is-closed");
+  const current = now.getHours() + now.getMinutes() / 60;
+  const slot = SCHEDULE[idx];
+  const dot = '<i class="fa-solid fa-circle"></i>';
+
+  if (slot && current >= slot[0] && current < slot[1]) {
     statusEl.classList.add("is-open");
-    statusEl.innerHTML = `<i class="fa-solid fa-circle"></i> Ouvert · ferme à ${formatHour(close)}`;
-  } else {
-    statusEl.classList.add("is-closed");
-    if (current < open) {
-      statusEl.innerHTML = `<i class="fa-solid fa-circle"></i> Fermé · ouvre à ${formatHour(open)}`;
-    } else {
-      // Après la fermeture : prochaine ouverture = demain (un seul créneau par jour)
-      const nextIdx = (idx + 1) % 7;
-      statusEl.innerHTML = `<i class="fa-solid fa-circle"></i> Fermé · ouvre demain à ${formatHour(SCHEDULE[nextIdx][0])}`;
+    statusEl.innerHTML = `${dot} Ouvert · ferme à ${formatHour(slot[1])}`;
+    return;
+  }
+  statusEl.classList.add("is-closed");
+  if (slot && current < slot[0]) {
+    statusEl.innerHTML = `${dot} Fermé · ouvre à ${formatHour(slot[0])}`;
+    return;
+  }
+  // Prochain jour ouvert (un seul créneau par jour)
+  for (let n = 1; n <= 7; n++) {
+    const next = SCHEDULE[(idx + n) % 7];
+    if (next) {
+      const when = n === 1 ? "demain" : DAY_NAMES[(idx + n) % 7];
+      statusEl.innerHTML = `${dot} Fermé · ouvre ${when} à ${formatHour(next[0])}`;
+      return;
     }
   }
+  statusEl.innerHTML = `${dot} Fermé`;
 }
+
+updateHours();
+document.addEventListener("site:content", (e) => {
+  if (e.detail && e.detail.schedule) SCHEDULE = e.detail.schedule;
+  updateHours();
+});
 
 // ===============================
 // ANIMATION AU SCROLL (APPARITION DES SECTIONS)
@@ -208,15 +222,21 @@ if (ratingEl) {
 // ===============================
 // Les emplacements « Photo à venir » disparaissent dès qu'une vraie photo est ajoutée
 // (doublon JS de la règle CSS :has, pour les navigateurs plus anciens).
-document.querySelectorAll(".gallery-realisations").forEach((grid) => {
-  if (grid.querySelector(".realisation img")) grid.classList.add("has-photos");
-});
+// Les photos peuvent être remplacées par content.js : on prépare les galeries
+// à chaque mise à jour, et les clics sont écoutés au niveau de la galerie.
+function prepareGalleries() {
+  document.querySelectorAll(".gallery-realisations").forEach((grid) => {
+    grid.classList.toggle("has-photos", !!grid.querySelector(".realisation img"));
+  });
+  document.querySelectorAll(".gallery img").forEach((img) => {
+    img.tabIndex = 0;
+    img.setAttribute("role", "button");
+  });
+}
+prepareGalleries();
+document.addEventListener("site:content", prepareGalleries);
 
-const galleries = Array.from(document.querySelectorAll(".gallery"))
-  .map((g) => Array.from(g.querySelectorAll("img")))
-  .filter((imgs) => imgs.length);
-
-if (galleries.length) {
+if (document.querySelector(".gallery")) {
   const lightbox = document.createElement("div");
   lightbox.className = "lightbox";
   lightbox.setAttribute("role", "dialog");
@@ -279,17 +299,21 @@ if (galleries.length) {
     if (opener) opener.focus();
   };
 
-  galleries.forEach((imgs) => {
-    imgs.forEach((img, i) => {
-      img.tabIndex = 0;
-      img.setAttribute("role", "button");
-      img.addEventListener("click", () => open(imgs, i, img));
-      img.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open(imgs, i, img);
-        }
-      });
+  const openFrom = (img) => {
+    const imgs = Array.from(img.closest(".gallery").querySelectorAll("img"));
+    open(imgs, imgs.indexOf(img), img);
+  };
+  document.querySelectorAll(".gallery").forEach((gallery) => {
+    gallery.addEventListener("click", (e) => {
+      const img = e.target.closest("img");
+      if (img) openFrom(img);
+    });
+    gallery.addEventListener("keydown", (e) => {
+      const img = e.target.closest("img");
+      if (img && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        openFrom(img);
+      }
     });
   });
 
