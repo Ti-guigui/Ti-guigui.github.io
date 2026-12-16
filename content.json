@@ -21,28 +21,99 @@
     "texte": "Merci à tous nos clients pour leur confiance et leurs retours. Passez au salon et laissez-nous, vous aussi, votre avis sur Google."
   },
   "horaires": [
-    { "jour": "Lundi", "ferme": false, "ouverture": "11:30", "fermeture": "19:00" },
-    { "jour": "Mardi", "ferme": false, "ouverture": "09:00", "fermeture": "19:00" },
-    { "jour": "Mercredi", "ferme": false, "ouverture": "09:00", "fermeture": "19:00" },
-    { "jour": "Jeudi", "ferme": false, "ouverture": "09:00", "fermeture": "19:00" },
-    { "jour": "Vendredi", "ferme": false, "ouverture": "09:00", "fermeture": "20:00" },
-    { "jour": "Samedi", "ferme": false, "ouverture": "09:00", "fermeture": "19:00" },
-    { "jour": "Dimanche", "ferme": false, "ouverture": "09:30", "fermeture": "15:00" }
+    {
+      "jour": "Lundi",
+      "ferme": false,
+      "ouverture": "11:30",
+      "fermeture": "19:00"
+    },
+    {
+      "jour": "Mardi",
+      "ferme": false,
+      "ouverture": "09:00",
+      "fermeture": "19:00"
+    },
+    {
+      "jour": "Mercredi",
+      "ferme": false,
+      "ouverture": "09:00",
+      "fermeture": "19:00"
+    },
+    {
+      "jour": "Jeudi",
+      "ferme": false,
+      "ouverture": "09:00",
+      "fermeture": "19:00"
+    },
+    {
+      "jour": "Vendredi",
+      "ferme": false,
+      "ouverture": "09:00",
+      "fermeture": "20:00"
+    },
+    {
+      "jour": "Samedi",
+      "ferme": false,
+      "ouverture": "09:00",
+      "fermeture": "19:00"
+    },
+    {
+      "jour": "Dimanche",
+      "ferme": false,
+      "ouverture": "09:30",
+      "fermeture": "15:00"
+    }
   ],
   "prestations": [
-    { "nom": "Coupe", "prix": "15€" },
-    { "nom": "Taille de barbe", "prix": "10€" },
-    { "nom": "Coupe + barbe", "prix": "20€" },
-    { "nom": "Soin visage", "prix": "15€" },
-    { "nom": "Coupe enfant", "prix": "13€" },
-    { "nom": "Buzz cut", "prix": "13€" },
-    { "nom": "Rasage", "prix": "10€" },
-    { "nom": "Taper", "prix": "15€" }
+    {
+      "nom": "Coupe",
+      "prix": "15€"
+    },
+    {
+      "nom": "Taille de barbe",
+      "prix": "10€"
+    },
+    {
+      "nom": "Coupe + barbe",
+      "prix": "20€"
+    },
+    {
+      "nom": "Soin visage",
+      "prix": "15€"
+    },
+    {
+      "nom": "Coupe enfant",
+      "prix": "13€"
+    },
+    {
+      "nom": "Buzz cut",
+      "prix": "13€"
+    },
+    {
+      "nom": "Rasage",
+      "prix": "10€"
+    },
+    {
+      "nom": "Taper",
+      "prix": "15€"
+    }
   ],
   "atouts": [
-    { "icone": "fa-scissors", "titre": "Savoir-faire", "texte": "Des coupes précises et modernes réalisées par des barbiers expérimentés." },
-    { "icone": "fa-crown", "titre": "Qualité premium", "texte": "Produits haut de gamme et finitions irréprochables, à chaque passage." },
-    { "icone": "fa-chair", "titre": "Ambiance élégante", "texte": "Un lieu chic, convivial et 100% masculin, pensé pour votre confort." }
+    {
+      "icone": "fa-scissors",
+      "titre": "Savoir-faire",
+      "texte": "Des coupes précises et modernes réalisées par des barbiers expérimentés."
+    },
+    {
+      "icone": "fa-crown",
+      "titre": "Qualité premium",
+      "texte": "Produits haut de gamme et finitions irréprochables, à chaque passage."
+    },
+    {
+      "icone": "fa-chair",
+      "titre": "Ambiance élégante",
+      "texte": "Un lieu chic, convivial et 100% masculin, pensé pour votre confort."
+    }
   ],
   "equipe": [
     {
@@ -50,14 +121,34 @@
       "role": "Barbier",
       "description": "Spécialiste dégradés & styles modernes.",
       "photo": "image/barber1.jpg",
-      "specialites": ["Dégradé", "Styles modernes"]
+      "specialites": [
+        "Dégradé",
+        "Styles modernes"
+      ],
+      "webp": "image/barber1.webp"
     }
   ],
   "realisations": [],
   "photosSalon": [
-    { "photo": "image/Salon1.JPEG", "alt": "Intérieur du salon Star Barbershop - vue 1" },
-    { "photo": "image/Salon2.JPEG", "alt": "Intérieur du salon Star Barbershop - vue 2" },
-    { "photo": "image/Salon3.JPEG", "alt": "Intérieur du salon Star Barbershop - vue 3" },
-    { "photo": "image/Salon4.jpg", "alt": "Les fauteuils et postes de coupe du salon Star Barbershop" }
+    {
+      "photo": "image/salon1.jpg",
+      "webp": "image/salon1-800.webp 800w, image/salon1.webp 1600w",
+      "alt": "Intérieur du salon Star Barbershop - vue 1"
+    },
+    {
+      "photo": "image/salon2.jpg",
+      "webp": "image/salon2-800.webp 800w, image/salon2.webp 1600w",
+      "alt": "Intérieur du salon Star Barbershop - vue 2"
+    },
+    {
+      "photo": "image/salon3.jpg",
+      "webp": "image/salon3-800.webp 800w, image/salon3.webp 1600w",
+      "alt": "Intérieur du salon Star Barbershop - vue 3"
+    },
+    {
+      "photo": "image/salon4.jpg",
+      "webp": "image/salon4-800.webp 800w, image/salon4.webp 1600w",
+      "alt": "Les fauteuils et postes de coupe du salon Star Barbershop"
+    }
   ]
 }

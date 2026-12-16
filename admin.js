@@ -281,6 +281,7 @@
       btn.textContent = "Envoi en cours…";
       try {
         obj[key] = await uploadPhoto(file, typeof hint === "function" ? hint() : hint);
+        delete obj.webp; // l'ancienne version WebP ne correspond plus à la nouvelle photo
         changed();
         toast("Photo envoyée. Pensez à cliquer sur « Publier ».", "ok");
       } catch (err) {

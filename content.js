@@ -32,8 +32,12 @@
   const frNumber = (n) => String(n).replace(".", ",");
   const EN_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-  // Les photos peuvent avoir une version WebP à côté (même nom, extension .webp)
-  const pictureHtml = (src, alt, extra) => `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async"${extra || ""}>`;
+  // Toujours un <picture> (la mise en page de la galerie en dépend) ; la source WebP
+  // n'est ajoutée que si la photo en a une (champ « webp » : chemin ou srcset).
+  const pictureHtml = (src, alt, webp) =>
+    "<picture>" +
+    (webp ? `<source type="image/webp" srcset="${esc(webp)}"${/\s\d+w/.test(webp) ? ' sizes="(max-width: 760px) 100vw, 510px"' : ""}>` : "") +
+    `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async"></picture>`;
 
   const renderers = {
     horaires: (c) =>
@@ -56,7 +60,7 @@
         const tags = (m.specialites || []).filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
         const alt = `${m.nom}, ${String(m.role || "barbier").toLowerCase()} chez ${c.salon.nom}`;
         return `<div class="member">` +
-          (m.photo ? `<div class="member-photo">${pictureHtml(m.photo, alt)}</div>` : "") +
+          (m.photo ? `<div class="member-photo">${pictureHtml(m.photo, alt, m.webp)}</div>` : "") +
           `<div class="member-info"><h3>${esc(m.nom)}</h3><p class="member-role">${esc(m.role)}</p>` +
           (m.description ? `<p>${esc(m.description)}</p>` : "") +
           (tags ? `<div class="member-tags">${tags}</div>` : "") +
@@ -69,13 +73,13 @@
         return '<figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>'.repeat(6);
       }
       return photos.map((r) =>
-        `<figure class="realisation">${pictureHtml(r.photo, r.alt || r.legende || `Coupe réalisée chez ${c.salon.nom}`)}` +
+        `<figure class="realisation">${pictureHtml(r.photo, r.alt || r.legende || `Coupe réalisée chez ${c.salon.nom}`, r.webp)}` +
         (r.legende ? `<figcaption>${esc(r.legende)}</figcaption>` : "") + `</figure>`
       ).join("");
     },
 
     photosSalon: (c) =>
-      c.photosSalon.filter((p) => p.photo).map((p) => pictureHtml(p.photo, p.alt || `Le salon ${c.salon.nom}`)).join(""),
+      c.photosSalon.filter((p) => p.photo).map((p) => pictureHtml(p.photo, p.alt || `Le salon ${c.salon.nom}`, p.webp)).join(""),
   };
 
   function computed(c) {

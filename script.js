@@ -272,7 +272,10 @@ if (document.querySelector(".gallery")) {
   const show = (i) => {
     index = (i + current.length) % current.length;
     const img = current[index];
-    lightboxImg.src = img.currentSrc || img.src;
+    // Ouvre la version la plus grande disponible (dernière entrée du srcset WebP)
+    const source = img.parentElement.tagName === "PICTURE" ? img.parentElement.querySelector("source") : null;
+    const full = source && img.currentSrc.endsWith(".webp") ? source.srcset.split(",").pop().trim().split(" ")[0] : "";
+    lightboxImg.src = full || img.currentSrc || img.src;
     lightboxImg.alt = img.alt || "";
     const caption = img.closest("figure")?.querySelector("figcaption");
     lightboxCaption.textContent = caption ? caption.textContent.trim() : "";
