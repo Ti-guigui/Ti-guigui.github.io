@@ -11,7 +11,7 @@ id = "A_REMPLACER"
 
 [vars]
 # Clé « Web API Key » du projet Firebase (Paramètres du projet > Général). Elle n'est pas secrète.
-FIREBASE_API_KEY = "A_REMPLACER"
+FIREBASE_API_KEY = "AIzaSyAQwGEtM1ZhqMIBTmxagJpZJJqvyu7yNxE"
 # Premier compte, propriétaire du site : il pourra ensuite ajouter les autres depuis l'admin.
 OWNER_LOGIN = "A_REMPLACER"
 OWNER_EMAIL = "A_REMPLACER"
