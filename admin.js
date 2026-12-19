@@ -2,8 +2,13 @@
 // ESPACE ADMINISTRATEUR — Star Barbershop
 // ---------------------------------------------------------
 // Le site est hébergé sur GitHub Pages (pas de serveur). L'espace admin
-// modifie donc directement les fichiers du dépôt GitHub grâce à une clé
-// d'accès personnelle (fine-grained token, droit « Contents » seulement) :
+// modifie directement les fichiers du dépôt GitHub, de deux façons :
+//   - identifiant / e-mail + mot de passe : les demandes passent par le petit
+//     serveur de connexion (dossier worker/, Cloudflare) qui garde la clé
+//     GitHub en secret et gère les comptes ; « mot de passe oublié » par e-mail ;
+//   - clé d'accès GitHub personnelle (propriétaire, ou tant que le serveur
+//     n'est pas installé : AUTH_API vide).
+// Fichiers modifiés :
 //   - content.json : textes, horaires, tarifs, équipe, galerie, annonce ;
 //   - image/uploads/ : photos envoyées (redimensionnées dans le navigateur) ;
 //   - n'importe quel fichier texte du site (onglet « Fichiers avancés »).
@@ -15,6 +20,9 @@
   const REPO = { owner: "Ti-guigui", name: "Ti-guigui.github.io", branch: "main" };
   const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
   const TOKEN_KEY = "adminToken";
+  const SESSION_KEY = "adminSession";
+  // Adresse du serveur de connexion (voir worker/README.md). Vide = connexion par clé GitHub uniquement.
+  const AUTH_API = "";
   const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
     name: "Admin Star Barbershop",
     description: "Espace administrateur du site starbarbershop.fr (admin.html)",
@@ -30,7 +38,9 @@
   ];
 
   const state = {
-    token: null,
+    token: null,     // clé GitHub (connexion propriétaire)
+    session: null,   // jeton du serveur de connexion
+    user: null,      // { login, email, role, name } en connexion par mot de passe
     content: null,   // contenu en cours d'édition
     saved: "",       // dernière version publiée (JSON), pour savoir s'il y a des changements
     sha: null,       // version de content.json sur GitHub
@@ -82,8 +92,12 @@
 
   // ---------- API GitHub ----------
   async function gh(path, opts) {
-    const res = await fetch(API + path, Object.assign({}, opts, {
-      headers: {
+    const viaServer = !!state.session;
+    const res = await fetch((viaServer ? AUTH_API + "/gh" : API) + path, Object.assign({}, opts, {
+      headers: viaServer ? {
+        Authorization: `Bearer ${state.session}`,
+        ...(opts && opts.body ? { "Content-Type": "application/json" } : {}),
+      } : {
         Authorization: `Bearer ${state.token}`,
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -91,13 +105,43 @@
       },
     }));
     if (!res.ok) {
-      let detail = "";
-      try { detail = (await res.json()).message || ""; } catch (e) { /* vide */ }
-      const err = new Error(detail || `Erreur ${res.status}`);
+      let data = {};
+      try { data = await res.json(); } catch (e) { /* vide */ }
+      const err = new Error(data.message || data.error || `Erreur ${res.status}`);
       err.status = res.status;
+      err.code = data.code;
+      err.server = viaServer;
       throw err;
     }
     return res.status === 204 ? null : res.json();
+  }
+
+  // ---------- Serveur de connexion ----------
+  async function api(path, opts) {
+    opts = opts || {};
+    const headers = {};
+    if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+    if (state.session) headers.Authorization = `Bearer ${state.session}`;
+    let res;
+    try {
+      res = await fetch(AUTH_API + path, {
+        method: opts.method || (opts.body !== undefined ? "POST" : "GET"),
+        headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      });
+    } catch (e) {
+      throw new Error("Impossible de joindre le serveur de connexion. Vérifiez votre connexion internet.");
+    }
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* vide */ }
+    if (!res.ok) {
+      const err = new Error(data.error || `Erreur ${res.status}`);
+      err.status = res.status;
+      err.code = data.code;
+      err.server = true;
+      throw err;
+    }
+    return data;
   }
 
   async function getFile(path) {
@@ -113,6 +157,13 @@
   }
 
   function explain(err) {
+    if (err.server) {
+      if (err.code === "session") return "Session expirée. Reconnectez-vous.";
+      if (err.status === 403 && !err.code) return err.message || "Opération non autorisée.";
+      if (err.status === 401) return "Le serveur de connexion n'a plus accès à GitHub : sa clé GitHub a peut-être expiré.";
+      if (err.status === 409 || err.status === 422) return "Le fichier a été modifié entre-temps. Rechargez la page puis recommencez.";
+      return err.message;
+    }
     if (err.status === 401) return "Clé d'accès refusée : elle a peut-être expiré. Reconnectez-vous avec une nouvelle clé.";
     if (err.status === 403) return "La clé n'a pas le droit de modifier le site. Vérifiez que « Contents » est sur « Read and write ».";
     if (err.status === 404) return "Dépôt introuvable avec cette clé. Avez-vous bien choisi le dépôt Ti-guigui.github.io ?";
@@ -125,11 +176,98 @@
   function showLogin(error) {
     $("#app").hidden = true;
     $("#login").hidden = false;
-    $("#login-error").textContent = error || "";
     $("#token-link").href = TOKEN_URL;
+    if (AUTH_API) {
+      showForm("pw");
+      $("#pw-error").textContent = error || "";
+      $("#login-error").textContent = "";
+    } else {
+      // Pas de serveur de connexion : seule la clé GitHub est possible.
+      $("#pw-form").hidden = true;
+      $("#forgot-form").hidden = true;
+      $("#token-box").open = true;
+      $("#login-error").textContent = error || "";
+    }
   }
 
+  function showForm(which) {
+    $("#pw-form").hidden = which !== "pw";
+    $("#forgot-form").hidden = which !== "forgot";
+    const focus = which === "pw" ? $("#login-id") : $("#forgot-id");
+    if (which === "forgot" && !$("#forgot-id").value) $("#forgot-id").value = $("#login-id").value;
+    focus.focus();
+  }
+
+  async function openApp() {
+    await loadContent();
+    $("#login").hidden = true;
+    $("#app").hidden = false;
+    if (!visibleTabs().some((t) => t.id === state.tab)) state.tab = "accueil";
+    renderTabs();
+    render();
+  }
+
+  function clearAuth() {
+    [localStorage, sessionStorage].forEach((s) => { s.removeItem(TOKEN_KEY); s.removeItem(SESSION_KEY); });
+    state.token = null;
+    state.session = null;
+    state.user = null;
+  }
+
+  async function connectSession(session, user, remember) {
+    state.token = null;
+    state.session = session;
+    state.user = user;
+    const me = await api("/auth/me");
+    state.user = me.user;
+    if (remember !== undefined) {
+      (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({ session, user: me.user }));
+    }
+    await openApp();
+  }
+
+  $("#pw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#pw-form button[type=submit]");
+    btn.disabled = true;
+    $("#pw-error").textContent = "";
+    try {
+      const remember = $("#pw-remember").checked;
+      const r = await api("/auth/login", { body: { login: $("#login-id").value.trim(), password: $("#login-pw").value, remember } });
+      clearAuth();
+      $("#login-pw").value = "";
+      await connectSession(r.session, r.user, remember);
+    } catch (err) {
+      clearAuth();
+      $("#pw-error").textContent = err.server ? err.message : explain(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("#forgot-open").addEventListener("click", () => { $("#forgot-msg").textContent = ""; showForm("forgot"); });
+  $("#forgot-back").addEventListener("click", () => showForm("pw"));
+  $("#forgot-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#forgot-form button[type=submit]");
+    const msg = $("#forgot-msg");
+    btn.disabled = true;
+    msg.className = "error";
+    msg.textContent = "";
+    try {
+      await api("/auth/reset", { body: { login: $("#forgot-id").value.trim() } });
+      msg.className = "error msg-ok";
+      msg.textContent = "Si un compte correspond, un e-mail vient de partir avec un lien pour choisir votre mot de passe.";
+    } catch (err) {
+      msg.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   async function connect(token, remember) {
+    state.session = null;
+    state.user = null;
     state.token = token;
     const repo = await gh("");
     if (!repo.permissions || !repo.permissions.push) {
@@ -138,11 +276,7 @@
       throw e;
     }
     (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
-    await loadContent();
-    $("#login").hidden = true;
-    $("#app").hidden = false;
-    renderTabs();
-    render();
+    await openApp();
   }
 
   async function loadContent() {
@@ -159,9 +293,10 @@
     btn.disabled = true;
     $("#login-error").textContent = "";
     try {
+      clearAuth();
       await connect($("#token").value.trim(), $("#remember").checked);
     } catch (err) {
-      state.token = null;
+      clearAuth();
       $("#login-error").textContent = explain(err);
     } finally {
       btn.disabled = false;
@@ -170,9 +305,7 @@
 
   $("#logout").addEventListener("click", () => {
     if (isDirty() && !confirm("Des modifications ne sont pas publiées. Se déconnecter quand même ?")) return;
-    localStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(TOKEN_KEY);
-    state.token = null;
+    clearAuth();
     state.content = null;
     state.saved = "";
     $("#token").value = "";
@@ -350,12 +483,15 @@
     { id: "galerie", label: "Galerie photos", icon: "fa-images", render: renderGalerie },
     { id: "textes", label: "Textes & atouts", icon: "fa-pen-nib", render: renderTextes },
     { id: "fichiers", label: "Fichiers avancés", icon: "fa-code", render: renderFichiers },
+    { id: "comptes", label: "Comptes", icon: "fa-user-shield", render: renderComptes, show: () => state.user && state.user.role === "owner" },
+    { id: "moncompte", label: "Mon compte", icon: "fa-user", render: renderMonCompte, show: () => !!state.user },
   ];
+  const visibleTabs = () => TABS.filter((t) => !t.show || t.show());
 
   function renderTabs() {
     const nav = $("#tabs");
     nav.innerHTML = "";
-    TABS.forEach((t) => {
+    visibleTabs().forEach((t) => {
       nav.append(h("button", {
         type: "button", class: `tab ${state.tab === t.id ? "active" : ""}`, "aria-current": state.tab === t.id ? "page" : null,
         onclick: () => { state.tab = t.id; location.hash = t.id; renderTabs(); render(); },
@@ -364,7 +500,7 @@
   }
 
   function render() {
-    const tab = TABS.find((t) => t.id === state.tab) || TABS[0];
+    const tab = visibleTabs().find((t) => t.id === state.tab) || TABS[0];
     $("#panel-title").textContent = tab.label;
     const panel = $("#panel");
     const scroll = window.scrollY;
@@ -387,7 +523,7 @@
       field("Message", c.annonce, "texte", { type: "textarea", rows: 2, wide: true, placeholder: "Ex. : Fermeture exceptionnelle le 25 décembre." })));
 
     const shortcuts = h("div", { class: "shortcuts" },
-      TABS.filter((t) => !["accueil", "fichiers"].includes(t.id)).map((t) =>
+      TABS.filter((t) => !t.show && !["accueil", "fichiers"].includes(t.id)).map((t) =>
         h("button", { type: "button", class: "shortcut", onclick: () => { state.tab = t.id; renderTabs(); render(); } },
           icon(t.icon), h("span", {}, t.label))));
     frag.append(card("Que voulez-vous modifier ?", null, shortcuts));
@@ -580,16 +716,117 @@
     return box;
   }
 
+  // --- Comptes (propriétaire) ---
+  function renderComptes() {
+    const box = h("div", { class: "stack" });
+    const list = h("ul", { class: "accounts" }, h("li", { class: "muted" }, "Chargement…"));
+
+    const load = () => api("/accounts").then((r) => {
+      list.innerHTML = "";
+      r.accounts.forEach((a) => {
+        const me = a.login === state.user.login;
+        list.append(h("li", {},
+          h("div", { class: "who" },
+            h("strong", {}, a.name ? `${a.name} (${a.login})` : a.login),
+            h("span", {}, a.email)),
+          h("span", { class: "badge" }, a.role === "owner" ? "Propriétaire" : "Administrateur"),
+          me ? h("span", { class: "muted" }, "Vous") : [
+            h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: async (e) => {
+              const b = e.currentTarget;
+              b.disabled = true;
+              try { await api(`/accounts/${encodeURIComponent(a.login)}/invite`, { body: {} }); toast(`E-mail renvoyé à ${a.email}.`, "ok"); }
+              catch (err) { toast(err.message, "error"); }
+              b.disabled = false;
+            } }, icon("fa-envelope"), " Renvoyer l'e-mail"),
+            h("button", { type: "button", class: "icon-btn danger", title: "Supprimer ce compte", "aria-label": `Supprimer le compte ${a.login}`, onclick: async () => {
+              if (!confirm(`Supprimer le compte « ${a.login} » ? Cette personne ne pourra plus se connecter.`)) return;
+              try { await api(`/accounts/${encodeURIComponent(a.login)}`, { method: "DELETE" }); toast("Compte supprimé.", "ok"); load(); }
+              catch (err) { toast(err.message, "error"); }
+            } }, icon("fa-trash")),
+          ]));
+      });
+    }).catch((err) => { list.innerHTML = ""; list.append(h("li", { class: "error" }, explain(err))); });
+    load();
+
+    const f = { name: "", login: "", email: "", role: "admin" };
+    const add = h("button", { type: "submit", class: "btn" }, icon("fa-user-plus"), " Ajouter et envoyer l'invitation");
+    const form = h("form", { class: "form-row" },
+      field("Prénom ou nom (facultatif)", f, "name", { placeholder: "Ex. : Moise" }),
+      field("Identifiant", f, "login", { placeholder: "Ex. : moise", help: "Minuscules, chiffres, point ou tiret." }),
+      field("E-mail", f, "email", { type: "email", placeholder: "prenom@exemple.fr" }),
+      field("Rôle", f, "role", { type: "select", options: [["admin", "Administrateur (modifie le site)"], ["owner", "Propriétaire (gère aussi les comptes)"]] }),
+      add);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      add.disabled = true;
+      try {
+        await api("/accounts", { body: f });
+        toast(`Compte créé. ${f.email} va recevoir un e-mail pour choisir son mot de passe.`, "ok");
+        render();
+      } catch (err) {
+        toast(err.message, "error");
+        add.disabled = false;
+      }
+    });
+
+    box.append(
+      card("Personnes qui peuvent modifier le site",
+        "Chaque personne a son identifiant et son propre mot de passe. Supprimer un compte coupe son accès immédiatement.", list),
+      card("Ajouter une personne",
+        "La personne reçoit un e-mail avec un lien pour choisir son mot de passe, puis se connecte avec son identifiant ou son e-mail.", form));
+    return box;
+  }
+
+  // --- Mon compte ---
+  function renderMonCompte() {
+    const u = state.user;
+    const box = h("div", { class: "stack" });
+    const p = { current: "", next: "", confirm: "" };
+    const btn = h("button", { type: "submit", class: "btn" }, icon("fa-key"), " Changer mon mot de passe");
+    const form = h("form", { class: "form-row" },
+      field("Mot de passe actuel", p, "current", { type: "password" }),
+      field("Nouveau mot de passe", p, "next", { type: "password", help: "8 caractères minimum." }),
+      field("Confirmer le nouveau", p, "confirm", { type: "password" }),
+      btn);
+    form.querySelectorAll("input").forEach((i, n) => i.setAttribute("autocomplete", n ? "new-password" : "current-password"));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (p.next.length < 8) { toast("Le nouveau mot de passe doit faire au moins 8 caractères.", "error"); return; }
+      if (p.next !== p.confirm) { toast("Les deux nouveaux mots de passe ne sont pas identiques.", "error"); return; }
+      btn.disabled = true;
+      try {
+        await api("/auth/password", { body: { current_password: p.current, new_password: p.next } });
+        toast("Mot de passe changé.", "ok");
+        render();
+      } catch (err) {
+        toast(err.message, "error");
+        btn.disabled = false;
+      }
+    });
+    box.append(
+      card("Mon compte", null,
+        h("ul", { class: "accounts" }, h("li", {},
+          h("div", { class: "who" }, h("strong", {}, u.name ? `${u.name} (${u.login})` : u.login), h("span", {}, u.email)),
+          h("span", { class: "badge" }, u.role === "owner" ? "Propriétaire" : "Administrateur")))),
+      card("Changer mon mot de passe", "Mot de passe oublié ? Déconnectez-vous puis utilisez « Mot de passe oublié » sur la page de connexion.", form));
+    return box;
+  }
+
   // ---------- Démarrage ----------
   const initial = location.hash.slice(1);
   if (TABS.some((t) => t.id === initial)) state.tab = initial;
 
+  let savedSession = null;
+  try { savedSession = JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) { /* vide */ }
   const saved = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
-  if (saved) {
+  if (AUTH_API && savedSession && savedSession.session) {
+    connectSession(savedSession.session, savedSession.user).catch((err) => {
+      clearAuth();
+      showLogin(explain(err));
+    });
+  } else if (saved) {
     connect(saved, !!localStorage.getItem(TOKEN_KEY)).catch((err) => {
-      localStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
-      state.token = null;
+      clearAuth();
       showLogin(explain(err));
     });
   } else {
