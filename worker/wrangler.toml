@@ -7,7 +7,7 @@ compatibility_date = "2026-12-01"
 # puis collez l'id affiché ci-dessous.
 [[kv_namespaces]]
 binding = "ACCOUNTS"
-id = "A_REMPLACER"
+id = "48e23d0f29a64e5db2d3ca3797addcd9"
 
 [vars]
 # Clé « Web API Key » du projet Firebase (Paramètres du projet > Général). Elle n'est pas secrète.
