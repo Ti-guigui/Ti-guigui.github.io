@@ -1,0 +1,25 @@
+name = "starbarbershop-admin"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Stockage des comptes (identifiant, e-mail, rôle).
+# Créez-le avec : npx wrangler kv namespace create ACCOUNTS
+# puis collez l'id affiché ci-dessous.
+[[kv_namespaces]]
+binding = "ACCOUNTS"
+id = "48e23d0f29a64e5db2d3ca3797addcd9"
+
+[vars]
+# Clé « Web API Key » du projet Firebase (Paramètres du projet > Général). Elle n'est pas secrète.
+FIREBASE_API_KEY = "AIzaSyAQwGEtM1ZhqMIBTmxagJpZJJqvyu7yNxE"
+# Premier compte, propriétaire du site : il pourra ensuite ajouter les autres depuis l'admin.
+OWNER_LOGIN = "A_REMPLACER"
+OWNER_EMAIL = "A_REMPLACER"
+# Pages autorisées à utiliser ce serveur.
+ALLOWED_ORIGINS = "https://www.starbarbershop.fr,https://starbarbershop.fr,https://ti-guigui.github.io"
+# Page où revenir après avoir choisi un nouveau mot de passe.
+RESET_CONTINUE_URL = "https://www.starbarbershop.fr/admin.html"
+
+# Secrets (jamais dans ce fichier) :
+#   npx wrangler secret put GITHUB_TOKEN    -> clé GitHub fine-grained, dépôt Ti-guigui.github.io, Contents: Read and write
+#   npx wrangler secret put SESSION_SECRET  -> une longue suite aléatoire (au moins 32 caractères)
