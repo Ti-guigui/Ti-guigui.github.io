@@ -22,7 +22,7 @@
   const TOKEN_KEY = "adminToken";
   const SESSION_KEY = "adminSession";
   // Adresse du serveur de connexion (voir worker/README.md). Vide = connexion par clé GitHub uniquement.
-  const AUTH_API = "";
+  const AUTH_API = "https://starbarbershop-admin.kit-de-survie.workers.dev";
   const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
     name: "Admin Star Barbershop",
     description: "Espace administrateur du site starbarbershop.fr (admin.html)",
