@@ -131,8 +131,7 @@
   "realisations": [],
   "photosSalon": [
     {
-      "photo": "image/salon1.jpg",
-      "webp": "image/salon1-800.webp 800w, image/salon1.webp 1600w",
+      "photo": "image/uploads/20261220182133-salon.jpg",
       "alt": "Intérieur du salon Star Barbershop - vue 1"
     },
     {
@@ -141,13 +140,11 @@
       "alt": "Intérieur du salon Star Barbershop - vue 2"
     },
     {
-      "photo": "image/salon3.jpg",
-      "webp": "image/salon3-800.webp 800w, image/salon3.webp 1600w",
+      "photo": "image/uploads/20261220182222-salon.jpg",
       "alt": "Intérieur du salon Star Barbershop - vue 3"
     },
     {
-      "photo": "image/salon4.jpg",
-      "webp": "image/salon4-800.webp 800w, image/salon4.webp 1600w",
+      "photo": "image/uploads/20261220182253-salon.jpg",
       "alt": "Les fauteuils et postes de coupe du salon Star Barbershop"
     }
   ]
