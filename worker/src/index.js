@@ -176,21 +176,22 @@ async function firebase(env, action, payload) {
 }
 
 // Envoie l'e-mail « choisir / réinitialiser mon mot de passe ».
-// Si la personne n'a encore jamais eu de mot de passe, son compte Firebase est
-// créé d'abord avec un mot de passe aléatoire que personne ne connaît.
+// Le compte Firebase est d'abord créé (mot de passe aléatoire que personne ne
+// connaît) s'il n'existe pas encore. On ne peut pas se fier à EMAIL_NOT_FOUND :
+// la protection contre l'énumération des e-mails, active par défaut sur les
+// projets Firebase récents, fait répondre « OK » même pour une adresse inconnue.
 async function sendResetEmail(env, email) {
+  try {
+    await firebase(env, "signUp", { email, password: randomSecret(24), returnSecureToken: false });
+  } catch (e) {
+    if (e.firebase !== "EMAIL_EXISTS") throw firebaseError(e);
+  }
   const payload = { requestType: "PASSWORD_RESET", email };
   if (env.RESET_CONTINUE_URL) payload.continueUrl = env.RESET_CONTINUE_URL;
   try {
     await firebase(env, "sendOobCode", payload);
   } catch (err) {
-    if (err.firebase !== "EMAIL_NOT_FOUND") throw firebaseError(err);
-    try {
-      await firebase(env, "signUp", { email, password: randomSecret(24), returnSecureToken: false });
-    } catch (e) {
-      if (e.firebase !== "EMAIL_EXISTS") throw firebaseError(e);
-    }
-    await firebase(env, "sendOobCode", payload).catch((e) => { throw firebaseError(e); });
+    throw firebaseError(err);
   }
 }
 
