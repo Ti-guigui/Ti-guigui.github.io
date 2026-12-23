@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Jeux — Star Barbershop</title>
-  <meta name="description" content="Patientez en jouant : dix mini-jeux gratuits (2048, démineur, puissance 4, memory, quiz, puzzle…) en solo ou à deux, avec règles du jeu, niveaux de difficulté, classement et effets sonores, sur le site de Star Barbershop à Mourmelon-le-Grand.">
+  <meta name="description" content="Patientez en jouant : douze jeux gratuits (échecs et dames en 3D, 2048, démineur, puissance 4, memory, quiz, puzzle…) en solo ou à deux, avec règles du jeu, niveaux de difficulté, classement et effets sonores, sur le site de Star Barbershop à Mourmelon-le-Grand.">
   <link rel="canonical" href="https://www.starbarbershop.fr/jeux.html">
 
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
@@ -44,10 +44,79 @@
   <a class="games-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Retour au salon</a>
   <span class="eyebrow">En attendant votre tour</span>
   <h1>Salle de jeux</h1>
-  <p>Dix jeux gratuits (réflexes, logique, mémoire, culture générale), dont <strong>Puissance 4</strong> jouable à deux sur le même écran. Les <strong>règles</strong> sont expliquées dans chaque jeu. Choisissez votre niveau, profitez des effets sonores et des illustrations originales, et tenez le classement des meilleurs scores enregistré sur cet appareil. Cumulez aussi les <strong>succès</strong> à débloquer, affichés juste en dessous&nbsp;!</p>
+  <p>Douze jeux gratuits pour patienter, dont les <strong>échecs</strong> et les <strong>dames</strong> en 3D avec leurs pièces de barbier. Les règles sont expliquées dans chaque jeu, et vos meilleurs scores restent enregistrés sur cet appareil.</p>
 </section>
 
 <section id="jeux" class="games">
+
+  <div class="mode-filter" role="group" aria-label="Filtrer les jeux">
+    <button class="mode-btn active" data-mode="all" type="button">Tous les jeux</button>
+    <button class="mode-btn" data-mode="solo" type="button"><i class="fa-solid fa-user"></i> Solo</button>
+    <button class="mode-btn" data-mode="multi" type="button"><i class="fa-solid fa-users"></i> À plusieurs</button>
+  </div>
+
+  <div class="game-selector">
+    <button class="game-tab active" data-game="chess" data-mode="solo multi" type="button">
+      <img src="image/jeux/v-chess.webp" alt="" width="480" height="360"><span class="game-tab-new">Nouveau</span>
+      <span class="game-tab-name">Échecs 3D</span>
+      <span class="game-tab-desc">Mettez le fauteuil du roi en échec</span>
+    </button>
+    <button class="game-tab" data-game="dames" data-mode="solo multi" type="button">
+      <img src="image/jeux/v-dames.webp" alt="" width="480" height="360"><span class="game-tab-new">Nouveau</span>
+      <span class="game-tab-name">Dames 3D</span>
+      <span class="game-tab-desc">Raflez les boîtes de cire</span>
+    </button>
+    <button class="game-tab" data-game="connect4" data-mode="solo multi" type="button">
+      <img src="image/jeux/v-connect4.webp" alt="" width="480" height="360">
+      <span class="game-tab-name">Puissance 4</span>
+      <span class="game-tab-desc">Alignez quatre disques</span>
+    </button>
+    <button class="game-tab" data-game="2048" type="button">
+      <img src="image/jeux/v-2048.webp" alt="" width="480" height="360">
+      <span class="game-tab-name">2048</span>
+      <span class="game-tab-desc">Fusionnez les cubes</span>
+    </button>
+    <button class="game-tab" data-game="mine" type="button">
+      <img src="image/jeux/v-mine.webp" alt="" width="480" height="360" loading="lazy">
+      <span class="game-tab-name">Démineur</span>
+      <span class="game-tab-desc">Évitez les bombes cachées</span>
+    </button>
+    <button class="game-tab" data-game="catch" type="button">
+      <img src="image/jeux/v-catch.webp" alt="" width="480" height="360" loading="lazy">
+      <span class="game-tab-name">Attrape la mèche</span>
+      <span class="game-tab-desc">Rattrapez les outils au vol</span>
+    </button>
+    <button class="game-tab" data-game="memory" type="button">
+      <img src="image/jeux/v-memory.webp" alt="" width="480" height="360" loading="lazy">
+      <span class="game-tab-name">Memory</span>
+      <span class="game-tab-desc">Retrouvez les paires</span>
+    </button>
+    <button class="game-tab" data-game="simon" type="button">
+      <img src="image/jeux/v-simon.webp" alt="" width="480" height="360" loading="lazy">
+      <span class="game-tab-name">Suite de rythme</span>
+      <span class="game-tab-desc">Répétez la suite de couleurs</span>
+    </button>
+    <button class="game-tab" data-game="hangman" type="button">
+      <img src="image/jeux/v-hangman.webp" alt="" width="480" height="360" loading="lazy">
+      <span class="game-tab-name">Pendu barbier</span>
+      <span class="game-tab-desc">Devinez le mot du salon</span>
+    </button>
+    <button class="game-tab" data-game="quiz" type="button">
+      <img src="image/jeux/v-quiz.webp" alt="" width="480" height="360" loading="lazy">
+      <span class="game-tab-name">Quiz coiffure</span>
+      <span class="game-tab-desc">Testez votre culture barbier</span>
+    </button>
+    <button class="game-tab" data-game="puzzle" type="button">
+      <img src="image/jeux/v-puzzle.webp" alt="" width="480" height="360" loading="lazy">
+      <span class="game-tab-name">Puzzle</span>
+      <span class="game-tab-desc">Remettez l'image en ordre</span>
+    </button>
+    <button class="game-tab" data-game="haircut" type="button">
+      <img src="image/jeux/coupe-pompadour.webp" alt="" width="320" height="320" loading="lazy">
+      <span class="game-tab-name">Trouve la bonne coupe</span>
+      <span class="game-tab-desc">Comprenez la demande du client</span>
+    </button>
+  </div>
 
   <div class="games-bar">
     <a href="index.html" class="bar-btn bar-close"><i class="fa-solid fa-xmark"></i><span>Fermer les jeux</span></a>
@@ -60,30 +129,9 @@
   </div>
 
   <div class="achv-block">
-    <span class="achv-title"><i class="fa-solid fa-medal"></i> Vos succès <strong id="achv-count">0/14</strong></span>
+    <span class="achv-title"><i class="fa-solid fa-medal"></i> Vos succès <strong id="achv-count">0/16</strong></span>
     <div id="achv-strip" class="achv-strip" aria-label="Succès à débloquer"></div>
   </div>
-
-  <div class="mode-filter" role="group" aria-label="Filtrer les jeux">
-    <button class="mode-btn active" data-mode="all" type="button">Tous les jeux</button>
-    <button class="mode-btn" data-mode="solo" type="button"><i class="fa-solid fa-user"></i> Solo</button>
-    <button class="mode-btn" data-mode="multi" type="button"><i class="fa-solid fa-users"></i> À plusieurs</button>
-  </div>
-
-  <div class="game-selector">
-    <button class="game-tab active" data-game="catch"><i class="fa-solid fa-scissors"></i> Attrape la mèche</button>
-    <button class="game-tab" data-game="2048"><i class="fa-solid fa-brain"></i> 2048</button>
-    <button class="game-tab" data-game="mine"><i class="fa-solid fa-bomb"></i> Démineur</button>
-    <button class="game-tab" data-game="memory"><i class="fa-solid fa-clone"></i> Memory</button>
-    <button class="game-tab" data-game="connect4" data-mode="solo multi"><i class="fa-solid fa-circle-down"></i> Puissance 4</button>
-    <button class="game-tab" data-game="simon"><i class="fa-solid fa-music"></i> Suite de rythme</button>
-    <button class="game-tab" data-game="hangman"><i class="fa-solid fa-keyboard"></i> Pendu barbier</button>
-    <button class="game-tab" data-game="quiz"><i class="fa-solid fa-circle-question"></i> Quiz coiffure</button>
-    <button class="game-tab" data-game="puzzle"><i class="fa-solid fa-puzzle-piece"></i> Puzzle</button>
-    <button class="game-tab" data-game="haircut"><i class="fa-solid fa-user-tie"></i> Trouve la bonne coupe</button>
-  </div>
-
-  <p class="game-selector-hint"><i class="fa-solid fa-expand"></i> Touchez un jeu pour l'ouvrir en plein écran</p>
 
   <div id="game-fs-bar" class="game-fs-bar" hidden>
     <span id="game-fs-title" class="game-fs-title"></span>
@@ -614,6 +662,146 @@
       </div>
     </div>
   </div>
+
+  <!-- JEU 11 : ÉCHECS 3D -->
+  <div id="game-chess" class="game-panel">
+    <div class="game-shell">
+      <div class="game-top">
+        <div id="chess-mode-select" class="level-selector">
+          <button class="level-btn active" data-mode="ia">Contre l'ordinateur</button>
+          <button class="level-btn" data-mode="2joueurs">2 joueurs</button>
+        </div>
+        <div id="chess-level-select" class="level-selector">
+          <button class="level-btn" data-level="facile">Facile</button>
+          <button class="level-btn active" data-level="moyen">Moyen</button>
+          <button class="level-btn" data-level="difficile">Difficile</button>
+        </div>
+      </div>
+      <div class="stat-chips stat-chips-center">
+        <span class="chip"><span class="chip-label">Tour</span><strong id="chess-status" role="status">–</strong></span>
+        <span class="chip"><span class="chip-label">Dernier coup</span><strong id="chess-last">–</strong></span>
+        <span class="chip"><span class="chip-label">Victoires</span><strong id="chess-wins">0</strong></span>
+      </div>
+      <p class="game-help">Touchez une pièce, puis la case où la poser&nbsp;: les cases possibles s'allument en vert, les prises en rouge.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> attaquez le roi adverse (le fauteuil) sans qu'il puisse s'échapper. C'est l'échec et mat.</p>
+        <ul class="piece-legend">
+          <li><img src="image/jeux/p-K.webp" alt="" width="60" height="80" loading="lazy"><strong>Roi · le fauteuil</strong><span>1 case, dans tous les sens</span></li>
+          <li><img src="image/jeux/p-Q.webp" alt="" width="60" height="80" loading="lazy"><strong>Dame · le flacon</strong><span>en ligne ou en diagonale, sans limite</span></li>
+          <li><img src="image/jeux/p-R.webp" alt="" width="60" height="80" loading="lazy"><strong>Tour · le poteau</strong><span>en ligne droite, sans limite</span></li>
+          <li><img src="image/jeux/p-B.webp" alt="" width="60" height="80" loading="lazy"><strong>Fou · les ciseaux</strong><span>en diagonale, sans limite</span></li>
+          <li><img src="image/jeux/p-N.webp" alt="" width="60" height="80" loading="lazy"><strong>Cavalier · le coupe-chou</strong><span>en L&nbsp;: 2 cases puis 1 de côté</span></li>
+          <li><img src="image/jeux/p-P.webp" alt="" width="60" height="80" loading="lazy"><strong>Pion · le blaireau</strong><span>1 case en avant (2 au départ), prend en diagonale</span></li>
+        </ul>
+        <ul>
+          <li>Ivoire commence, puis chacun joue une pièce à son tour. On prend une pièce adverse en se posant sur sa case.</li>
+          <li>Seul le cavalier saute par-dessus les autres pièces.</li>
+          <li>Un roi attaqué est en échec&nbsp;: il faut le protéger tout de suite. Un coup qui laisse son propre roi en échec est interdit.</li>
+          <li><strong>Roque&nbsp;:</strong> si le roi et une tour n'ont pas bougé, que les cases entre eux sont vides et que le roi ne traverse aucune case attaquée, il avance de deux cases vers la tour, qui passe de l'autre côté.</li>
+          <li><strong>Prise en passant&nbsp;:</strong> un pion qui vient d'avancer de deux cases peut être pris au coup suivant par un pion voisin, comme s'il n'avait avancé que d'une.</li>
+          <li><strong>Promotion&nbsp;:</strong> un pion arrivé au bout du plateau devient dame, tour, fou ou cavalier, au choix.</li>
+          <li>La partie est nulle en cas de pat (aucun coup possible sans être en échec), de position répétée trois fois, de 50 coups chacun sans prise ni pion joué, ou s'il ne reste pas assez de pièces pour mater.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> Facile, Moyen et Difficile règlent la force de l'ordinateur. Contre lui, vous jouez Ivoire. Le classement compte vos victoires.</p>
+      </details>
+      <div class="game-stage">
+        <div id="chess-board" class="board3d">
+          <div id="chess-overlay" class="game-overlay" style="display:none;">
+            <h3 id="chess-overlay-title"></h3>
+            <p id="chess-overlay-text"></p>
+            <button id="chess-replay-btn" class="btn">Nouvelle partie</button>
+          </div>
+          <div id="chess-promo" class="game-overlay" role="dialog" aria-label="Promotion du pion" hidden>
+            <h3>Votre pion est promu</h3>
+            <p>Choisissez sa nouvelle pièce.</p>
+            <div class="promo-choices"></div>
+          </div>
+        </div>
+        <p id="chess-live" class="sr-only" aria-live="polite"></p>
+      </div>
+      <div class="game-actions">
+        <button id="chess-undo" class="btn btn-ghost"><i class="fa-solid fa-rotate-left"></i> Annuler</button>
+        <button id="chess-view" class="btn btn-ghost"><i class="fa-solid fa-eye"></i> <span>Vue de dessus</span></button>
+        <button id="chess-turn" class="btn btn-ghost"><i class="fa-solid fa-rotate"></i> Tourner</button>
+        <button id="chess-restart" class="btn">Nouvelle partie</button>
+      </div>
+      <div id="chess-score-submit" class="score-submit" style="display:none;">
+        <input type="text" id="chess-name-input" maxlength="16" placeholder="Votre pseudo">
+        <button id="chess-save-score-btn" class="btn">Enregistrer</button>
+      </div>
+      <div class="leaderboard">
+        <h4><i class="fa-solid fa-trophy"></i> Victoires contre l'IA (cet appareil)</h4>
+        <div id="chess-leaderboard"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JEU 12 : DAMES 3D -->
+  <div id="game-dames" class="game-panel">
+    <div class="game-shell">
+      <div class="game-top">
+        <div id="dames-mode-select" class="level-selector">
+          <button class="level-btn active" data-mode="ia">Contre l'ordinateur</button>
+          <button class="level-btn" data-mode="2joueurs">2 joueurs</button>
+        </div>
+        <div id="dames-level-select" class="level-selector">
+          <button class="level-btn" data-level="facile">Facile</button>
+          <button class="level-btn active" data-level="moyen">Moyen</button>
+          <button class="level-btn" data-level="difficile">Difficile</button>
+        </div>
+      </div>
+      <div class="stat-chips stat-chips-center">
+        <span class="chip"><span class="chip-label">Tour</span><strong id="dames-status" role="status">–</strong></span>
+        <span class="chip"><span class="chip-label">Dernier coup</span><strong id="dames-last">–</strong></span>
+        <span class="chip"><span class="chip-label">Victoires</span><strong id="dames-wins">0</strong></span>
+      </div>
+      <p class="game-help">Touchez une boîte de cire, puis la case où la poser. Si une prise est possible, elle est obligatoire&nbsp;: les pièces concernées sont cerclées d'or.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> prenez toutes les pièces adverses, ou empêchez-les de bouger.</p>
+        <ul class="piece-legend">
+          <li><img src="image/jeux/p-m.webp" alt="" width="60" height="80" loading="lazy"><strong>Pion · la boîte de cire</strong><span>1 case en diagonale, vers l'avant</span></li>
+          <li><img src="image/jeux/p-d.webp" alt="" width="60" height="80" loading="lazy"><strong>Dame · la double boîte</strong><span>toute la diagonale, dans les deux sens</span></li>
+        </ul>
+        <ul>
+          <li>On joue aux règles françaises, sur un damier de 100 cases avec 20 pions chacun. Ivoire commence.</li>
+          <li>Un pion avance d'une case en diagonale, sur les cases foncées.</li>
+          <li>Pour prendre, sautez par-dessus une pièce adverse vers la case libre juste derrière, en avant comme en arrière.</li>
+          <li>Prendre est obligatoire. Si la prise peut continuer, elle s'enchaîne dans le même tour, et il faut choisir le chemin qui prend le plus de pièces.</li>
+          <li>Un pion qui termine son coup sur la dernière rangée devient une dame. S'il ne fait qu'y passer pendant une prise, il reste pion.</li>
+          <li>La dame se déplace et prend en diagonale à n'importe quelle distance.</li>
+          <li>La partie est nulle si la même position revient trois fois, ou après 25 coups chacun joués avec des dames, sans prise.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> Facile, Moyen et Difficile règlent la force de l'ordinateur. Contre lui, vous jouez Ivoire. Le classement compte vos victoires.</p>
+      </details>
+      <div class="game-stage">
+        <div id="dames-board" class="board3d">
+          <div id="dames-overlay" class="game-overlay" style="display:none;">
+            <h3 id="dames-overlay-title"></h3>
+            <p id="dames-overlay-text"></p>
+            <button id="dames-replay-btn" class="btn">Nouvelle partie</button>
+          </div>
+          <div id="dames-promo" hidden><div></div></div>
+        </div>
+        <p id="dames-live" class="sr-only" aria-live="polite"></p>
+      </div>
+      <div class="game-actions">
+        <button id="dames-undo" class="btn btn-ghost"><i class="fa-solid fa-rotate-left"></i> Annuler</button>
+        <button id="dames-view" class="btn btn-ghost"><i class="fa-solid fa-eye"></i> <span>Vue de dessus</span></button>
+        <button id="dames-turn" class="btn btn-ghost"><i class="fa-solid fa-rotate"></i> Tourner</button>
+        <button id="dames-restart" class="btn">Nouvelle partie</button>
+      </div>
+      <div id="dames-score-submit" class="score-submit" style="display:none;">
+        <input type="text" id="dames-name-input" maxlength="16" placeholder="Votre pseudo">
+        <button id="dames-save-score-btn" class="btn">Enregistrer</button>
+      </div>
+      <div class="leaderboard">
+        <h4><i class="fa-solid fa-trophy"></i> Victoires contre l'IA (cet appareil)</h4>
+        <div id="dames-leaderboard"></div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <footer>
@@ -629,5 +817,7 @@
 
 <script src="script.js"></script>
 <script src="games.js"></script>
+<script src="jeux-moteurs.js"></script>
+<script src="jeux-plateau.js"></script>
 </body>
 </html>

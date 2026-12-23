@@ -2,12 +2,13 @@
    STAR BARBERSHOP — SALLE DE JEUX
    Noyau commun (onglets, filtres solo/multi, son, classements, utilitaires)
    puis 10 mini-jeux (chacun isolé derrière une garde).
+   Les échecs et les dames en 3D sont dans jeux-plateau.js.
    ========================================================= */
 
 /* ---------------- Illustrations vectorielles partagées ----------------
-   Petits SVG dorés générés à la volée (aucun fichier, aucune dépendance) :
-   illustrations du quiz, cartes de « Trouve la bonne coupe », memory,
-   Attrape la mèche et bandeau des succès. */
+   get() : petits SVG dorés du bandeau des succès, générés à la volée.
+   img() : objets modélisés dans Blender (outils/jeux3d.py) et portraits des
+   coupes, dans image/jeux/ — quiz, memory, démineur, Attrape la mèche… */
 const ART = (function () {
   const G = "#d4af37"; // or
   const D = "#141416"; // sombre (cheveux, objets)
@@ -15,40 +16,6 @@ const ART = (function () {
   function svg(inner, cls) {
     return "<svg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg' aria-hidden='true' focusable='false'" +
       (cls ? " class='" + cls + "'" : "") + ">" + inner + "</svg>";
-  }
-
-  /* --- Coupes de cheveux : cheveux & barbes posés sur une tête --- */
-  const HAIR = {
-    buzz: "<path d='M17.5 27c1-9 6.5-14 14.5-14s13.5 5 14.5 14c-3-5.5-8.5-8-14.5-8s-11.5 2.5-14.5 8z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    crew: "<path d='M18 26c1.5-8.5 7-13.5 14-13.5S44.5 17.5 46 26c-3.5-5-8.5-7.5-14-7.5S21.5 21 18 26z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    taper: "<path d='M19 28c1-7.5 6-12.5 13-12.5S44 20.5 45 28c-3-4.5-7.5-7-13-7s-10 2.5-13 7z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    fade: "<path d='M18 26c1-8.5 7-14 14-14s13 5.5 14 14c-3-5-8-7.5-14-7.5S21 21 18 26z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/><path d='M18.6 28c-.8 4-.8 8 0 12M45.4 28c.8 4 .8 8 0 12' fill='none' stroke='" + G + "' stroke-width='2.4' stroke-linecap='round' opacity='.5'/>",
-    undercut: "<path d='M16.5 28c1-10 7.5-16 15.5-16s14.5 6 15.5 16c-2.5-6-8-9.5-15.5-9.5S19 22 16.5 28z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/><path d='M19.5 30v9M44.5 30v9' fill='none' stroke='" + G + "' stroke-width='2.4' stroke-linecap='round' opacity='.5'/>",
-    slick: "<path d='M17 28c0-9.5 7-16 15-16 8.5 0 14.5 5.5 15.5 14-2.5-4.5-7-7-13.5-7.5-6-.5-13 1.5-17 9.5z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    pompadour: "<path d='M16.5 30c-1-12 6.5-20 15.5-20 8.5 0 14.5 5.5 15.5 14-2.5-3.5-6-5.5-9-6.5-1 3-3.5 5-7 6-4.5 1.5-10.5 2.5-15 6.5z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    quiff: "<path d='M17 29c0-9 6-15 14-15-2.5-6 3-11 9.5-9.5 6 1.5 9 7.5 7 14l-3 5c-1.5-5-6-8-12.5-8-5 0-10.5 1.5-15 13.5z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    afro: "<circle cx='32' cy='16.5' r='15' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    sidepart: "<path d='M18 27c0-8.5 6.5-14.5 14-14.5s14 6 14 14.5c-3-5-8-7.5-14-7.5s-11 2.5-14 7.5z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/><path d='M40 13.5 31.5 26' fill='none' stroke='" + G + "' stroke-width='2' stroke-linecap='round'/>",
-    bald: "<path d='M23 18.5q9-5 18 0' fill='none' stroke='" + G + "' stroke-width='1.6' stroke-linecap='round' opacity='.55'/>"
-  };
-  const BEARD = {
-    full: "<path d='M19.5 34c0 11 5.5 18 12.5 18s12.5-7 12.5-18c-2 6.5-6.5 9.5-12.5 9.5S21.5 40.5 19.5 34z' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>",
-    stubble: "<path d='M21 37.5c1 8 5 12.5 11 12.5s10-4.5 11-12.5c-2 5-6 7-11 7s-9-2-11-7z' fill='" + D + "' stroke='" + G + "' stroke-width='1.8'/>",
-    goatee: "<path d='M25.5 41.5q6.5 3.5 13 0' fill='none' stroke='" + G + "' stroke-width='2.6' stroke-linecap='round'/><path d='M27.5 44.5h9v5q-4.5 3-9 0z' fill='" + D + "' stroke='" + G + "' stroke-width='1.8'/>",
-    moustache: "<path d='M25.5 41.5q6.5 3.5 13 0' fill='none' stroke='" + G + "' stroke-width='2.8' stroke-linecap='round'/>"
-  };
-  function head(hair, beard) {
-    return svg(
-      "<circle cx='15' cy='33' r='3.6' fill='" + D + "' stroke='" + G + "' stroke-width='1.6'/>" +
-      "<circle cx='49' cy='33' r='3.6' fill='" + D + "' stroke='" + G + "' stroke-width='1.6'/>" +
-      "<ellipse cx='32' cy='32' rx='15' ry='18' fill='" + D + "' stroke='" + G + "' stroke-width='2'/>" +
-      "<circle cx='26.5' cy='32' r='1.8' fill='" + G + "'/>" +
-      "<circle cx='37.5' cy='32' r='1.8' fill='" + G + "'/>" +
-      "<path d='M32 34.5v4.5' fill='none' stroke='" + G + "' stroke-width='1.5' stroke-linecap='round'/>" +
-      "<path d='M28 43q4 2.8 8 0' fill='none' stroke='" + G + "' stroke-width='1.5' stroke-linecap='round'/>" +
-      (BEARD[beard] || "") +
-      (HAIR[hair] || "")
-    );
   }
 
   /* --- Objets, outils & accessoires du salon --- */
@@ -78,35 +45,30 @@ const ART = (function () {
     clock: svg("<circle cx='32' cy='33' r='21' fill='" + D + "' stroke='" + G + "' stroke-width='2'/><path d='M32 20v13l9 6' fill='none' stroke='" + G + "' stroke-width='2.6' stroke-linecap='round'/><circle cx='32' cy='33' r='2.6' fill='" + G + "'/>")
   };
 
-  /* Coupes nommées (« Trouve la bonne coupe ») */
-  const STYLES = {
-    "Undercut": head("undercut"),
-    "Buzz cut": head("buzz"),
-    "Slick back": head("slick"),
-    "Dégradé (fade)": head("fade"),
-    "Crew cut": head("crew"),
-    "Pompadour": head("pompadour"),
-    "Taper fade": head("taper"),
-    "Coupe + barbe": head("crew", "full"),
-    "Quiff (mèche)": head("quiff"),
-    "Afro": head("afro"),
-    "Crâne rasé": head("bald"),
-    "Crâne + barbe": head("bald", "full")
+  /* Portraits des coupes nommées (« Trouve la bonne coupe ») */
+  const COUPES = {
+    "Undercut": "undercut",
+    "Buzz cut": "buzz",
+    "Slick back": "slick",
+    "Dégradé (fade)": "fade",
+    "Crew cut": "crew",
+    "Pompadour": "pompadour",
+    "Taper fade": "taper",
+    "Coupe + barbe": "barbe",
+    "Quiff (mèche)": "quiff",
+    "Afro": "afro",
+    "Crâne rasé": "rase",
+    "Crâne + barbe": "rase-barbe"
   };
-  const CLIENT_HAIRS = ["buzz", "fade", "crew", "quiff", "afro", "slick", "undercut", "taper", "sidepart", "pompadour"];
-  const CLIENT_BEARDS = ["stubble", "moustache", "", "goatee", "full"];
+  function img(nom) {
+    return "<img src='image/jeux/" + nom + ".webp' alt='' draggable='false' decoding='async'>";
+  }
 
   return {
-    get(key) {
-      if (ICONS[key]) return ICONS[key];
-      if (key.indexOf("style:") === 0) return STYLES[key.slice(6)] || head("crew");
-      if (key.indexOf("head:") === 0) { const p = key.slice(5).split(","); return head(p[0], p[1]); }
-      return "";
-    },
-    head,
-    style(name) { return STYLES[name] || head("crew"); },
-    client(i) { return head(CLIENT_HAIRS[i % CLIENT_HAIRS.length], CLIENT_BEARDS[i % CLIENT_BEARDS.length]); },
-    hearts(n) { const s = ICONS.heart; let out = ""; for (let i = 0; i < n; i++) out += s; return out; }
+    get(key) { return ICONS[key] || ""; },
+    img,
+    style(name) { return img("coupe-" + (COUPES[name] || "crew")); },
+    hearts(n) { return img("heart").repeat(n); }
   };
 })();
 
@@ -115,7 +77,7 @@ const ART = (function () {
    dans localStorage, affichés dans le bandeau de la page jeux. */
 const ACHV = (function () {
   const KEY = "starbarbershop_achv";
-  const GAMES = ["catch", "g2048", "mine", "memory", "connect4", "simon", "hangman", "quiz", "puzzle", "haircut"];
+  const GAMES = ["catch", "g2048", "mine", "memory", "connect4", "simon", "hangman", "quiz", "puzzle", "haircut", "chess", "dames"];
 
   function unlocked() {
     try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
@@ -154,6 +116,8 @@ const ACHV = (function () {
     { id: "minefast", icon: "clock", title: "Déminage express", desc: "Terminer un démineur en moins de 3 minutes", check: () => best("mine") != null && best("mine") <= 180 },
     { id: "memofast", icon: "medal", title: "Mémoire d'acier", desc: "Terminer un memory en 12 coups ou moins", check: () => minScore("memory") <= 12 },
     { id: "puzzle80", icon: "star", title: "Vue d'ensemble", desc: "Résoudre un puzzle en 80 coups ou moins", check: () => minScore("puzzle") <= 80 },
+    { id: "mat", icon: "crown", title: "Échec et mat", desc: "Battre l'ordinateur aux échecs", check: () => (best("chess") || 0) >= 1 },
+    { id: "rafle", icon: "medal", title: "Maître du damier", desc: "Battre l'ordinateur aux dames", check: () => (best("dames") || 0) >= 1 },
     { id: "expert", icon: "crown", title: "Niveau expert", desc: "Enregistrer un score en niveau Expert ou Difficile", check: () => GAMES.some(id => entries(id).some(e => /expert|difficile/i.test(e.level || ""))) }
   ];
 
@@ -241,7 +205,7 @@ function activateTab(tab) {
   }
   openGameId = id;
   document.body.classList.add("game-open");
-  if (fsTitle) fsTitle.innerHTML = tab.innerHTML;
+  if (fsTitle) fsTitle.textContent = tab.querySelector(".game-tab-name").textContent;
   if (fsBar) fsBar.hidden = false;
   // Le bouton « retour » du téléphone ferme le jeu au lieu de quitter la page
   try { if (!history.state || !history.state.game) history.pushState({ game: id }, ""); } catch (e) { /* ignore */ }
@@ -685,12 +649,15 @@ function initGame(config) {
       entry: name => ({ name, score, level: LEVELS[currentLevel].label }),
       sort: (a, b) => b.score - a.score
     },
-    levels: { onChange: level => { currentLevel = level; } }
+    levels: { onChange: level => { currentLevel = level; } },
+    // images prêtes avant la première chute
+    onShow: () => NORMAL_ICONS.concat("bomb", "heart", "star").forEach(n => { new Image().src = "image/jeux/" + n + ".webp"; })
   });
   if (!game) return;
   const { catchArea, scoreEl, livesEl, comboEl, startBtn, overlay, submitBlock } = game.els;
 
   const NORMAL_ICONS = ["scissors", "bottle", "razor", "comb", "spray", "cap"];
+  const TAILLE = 62; // côté d'un objet, comme .falling-object dans games.css
   const LEVELS = {
     facile: { spawnInterval: 1150, baseSpeed: 1.1, growth: 0.035, lives: 4, label: "Facile" },
     moyen: { spawnInterval: 900, baseSpeed: 1.5, growth: 0.05, lives: 3, label: "Moyen" },
@@ -730,10 +697,10 @@ function initGame(config) {
 
   function pickItem() {
     const r = Math.random();
-    if (r < 0.13) return { type: "bomb", icon: ART.get("bomb") };
-    if (r < 0.20) return { type: "heart", icon: ART.get("heart") };
-    if (r < 0.33) return { type: "star", icon: ART.get("star") };
-    return { type: "normal", icon: ART.get(NORMAL_ICONS[Math.floor(Math.random() * NORMAL_ICONS.length)]) };
+    if (r < 0.13) return { type: "bomb", icon: ART.img("bomb") };
+    if (r < 0.20) return { type: "heart", icon: ART.img("heart") };
+    if (r < 0.33) return { type: "star", icon: ART.img("star") };
+    return { type: "normal", icon: ART.img(NORMAL_ICONS[Math.floor(Math.random() * NORMAL_ICONS.length)]) };
   }
 
   function spawnObject() {
@@ -742,13 +709,13 @@ function initGame(config) {
     const item = pickItem();
     const node = el("span", "falling-object");
     node.innerHTML = item.icon;
-    const x = Math.random() * Math.max(catchArea.clientWidth - 44, 0);
+    const x = Math.random() * Math.max(catchArea.clientWidth - TAILLE, 0);
     node.style.left = x + "px";
-    node.style.top = "-44px";
+    node.style.top = -TAILLE + "px";
     catchArea.appendChild(node);
 
     const speed = cfg.baseSpeed + Math.min(score * cfg.growth, 4);
-    const obj = { node, y: -44, speed, caught: false, type: item.type };
+    const obj = { node, y: -TAILLE, speed, caught: false, type: item.type };
 
     node.addEventListener("click", () => {
       if (obj.caught || state !== "running") return;
@@ -1339,7 +1306,7 @@ function initGame(config) {
         const boom = r === boomR && col === boomC;
         node.classList.remove("is-flag");
         node.classList.add("is-open", boom ? "is-boom" : (win || cell.flag ? "is-safe" : "is-mine"));
-        node.innerHTML = ART.get("bomb");
+        node.innerHTML = ART.img("bomb");
       } else if (cell.flag) {
         node.classList.add("is-wrong");
       }
@@ -1522,7 +1489,7 @@ function initGame(config) {
       card.innerHTML = `
         <div class="memory-card-inner">
           <div class="memory-card-back">★</div>
-          <div class="memory-card-front">${ART.get(icon)}</div>
+          <div class="memory-card-front">${ART.img(icon)}</div>
         </div>`;
       card.addEventListener("click", () => flipCard(card));
       grid.appendChild(card);
@@ -2326,10 +2293,10 @@ function initGame(config) {
 
   const QUESTIONS_SOURCE = [
     { question: "Quel outil traditionnel utilise-t-on pour un rasage à l'ancienne ?", options: ["Le rasoir électrique", "Le rasoir coupe-chou", "Les ciseaux à effiler", "La tondeuse"], correct: 1, fact: "Le rasoir coupe-chou (ou rasoir droit) est l'outil emblématique du rasage traditionnel en salon de barbier.", art: "razor", topic: "outils" },
-    { question: 'Que désigne une coupe "dégradé" (fade) ?', options: ["Une coupe où la longueur diminue progressivement vers les côtés", "Une coupe totalement rasée", "Une coupe avec une seule longueur uniforme", "Une technique de coloration"], correct: 0, fact: "Le dégradé fait diminuer progressivement la longueur des cheveux, généralement du haut vers les tempes et la nuque.", art: "head:fade", topic: "coupe" },
+    { question: 'Que désigne une coupe "dégradé" (fade) ?', options: ["Une coupe où la longueur diminue progressivement vers les côtés", "Une coupe totalement rasée", "Une coupe avec une seule longueur uniforme", "Une technique de coloration"], correct: 0, fact: "Le dégradé fait diminuer progressivement la longueur des cheveux, généralement du haut vers les tempes et la nuque.", art: "coupe-fade", topic: "coupe" },
     { question: "D'où vient historiquement le poteau rayé rouge, blanc et bleu des barbershops ?", options: ["Il symbolisait à l'origine les bandages et la pratique de la saignée", "Il représentait les couleurs nationales françaises", "C'était un simple choix décoratif sans signification", "Il indiquait les horaires d'ouverture"], correct: 0, fact: "Au Moyen Âge, les barbiers pratiquaient aussi de petits actes chirurgicaux : le rouge symbolise le sang, le blanc les bandages.", art: "pole", topic: "histoire" },
-    { question: "Quel est le rôle principal d'une taille de barbe chez le barbier ?", options: ["Uniquement raccourcir la longueur", "Structurer, définir les contours et entretenir la pilosité", "Colorer la barbe", "Faire pousser la barbe plus vite"], correct: 1, fact: "Une bonne taille structure la forme du visage en dessinant des contours nets, bien au-delà du simple raccourcissement.", art: "head:crew,full", topic: "barbe" },
-    { question: 'Qu\'est-ce qu\'un "buzz cut" ?', options: ["Une coupe très courte et uniforme, réalisée à la tondeuse", "Une coiffure avec beaucoup de volume", "Une technique de tressage", "Une coupe réservée aux enfants uniquement"], correct: 0, fact: "Le buzz cut est une coupe uniforme très courte, rapide à réaliser et facile à entretenir.", art: "head:buzz", topic: "coupe" },
+    { question: "Quel est le rôle principal d'une taille de barbe chez le barbier ?", options: ["Uniquement raccourcir la longueur", "Structurer, définir les contours et entretenir la pilosité", "Colorer la barbe", "Faire pousser la barbe plus vite"], correct: 1, fact: "Une bonne taille structure la forme du visage en dessinant des contours nets, bien au-delà du simple raccourcissement.", art: "coupe-barbe", topic: "barbe" },
+    { question: 'Qu\'est-ce qu\'un "buzz cut" ?', options: ["Une coupe très courte et uniforme, réalisée à la tondeuse", "Une coiffure avec beaucoup de volume", "Une technique de tressage", "Une coupe réservée aux enfants uniquement"], correct: 0, fact: "Le buzz cut est une coupe uniforme très courte, rapide à réaliser et facile à entretenir.", art: "coupe-buzz", topic: "coupe" },
     { question: "Pourquoi applique-t-on une serviette chaude avant un rasage ?", options: ["Pour le confort uniquement", "Pour ouvrir les pores et assouplir les poils, pour un rasage plus net", "Pour désinfecter la peau", "Pour accélérer la pousse des cheveux"], correct: 1, fact: "La chaleur dilate les pores et ramollit les poils, ce qui permet un rasage plus doux et plus précis.", art: "towel", topic: "outils" },
     { question: "À quoi servent les sabots (guides de coupe) sur une tondeuse ?", options: ["Garantir une longueur uniforme sur toute la zone coupée", "Couper uniquement la barbe", "Colorer les cheveux", "Laver les cheveux"], correct: 0, fact: "Les sabots se clipsent sur la tondeuse et garantissent une longueur constante, du numéro 0 à des tailles plus longues.", art: "clipper", topic: "outils" },
     { question: 'Que signifie l\'expression "coupe entretenue" ?', options: ["Une coupe qu'il faut refaire tous les jours", "Une coupe pensée pour garder une bonne allure plusieurs semaines entre deux rendez-vous", "Une coupe très courte uniquement", "Une coupe réalisée uniquement au rasoir"], correct: 1, fact: "Une coupe bien entretenue garde une silhouette nette même quand les cheveux repoussent.", art: "calendar", topic: "coupe" },
@@ -2340,25 +2307,25 @@ function initGame(config) {
     { question: "Quel accessoire chauffe-t-on pour lisser ou onduler les cheveux ?", options: ["Le peigne en corne", "La pince (lisseuse ou boucleuse)", "Le coupe-chou", "Le blaireau"], correct: 1, fact: "La pince utilise la chaleur pour lisser, onduler ou refriser — toujours avec une protection thermique.", art: "pin", topic: "produits" },
     { question: "À quoi sert un après-shampoing ?", options: ["À nourrir et détangler après le lavage", "À laver les cheveux", "À remplacer le shampoing", "À colorer les cheveux"], correct: 0, fact: "L'après-shampoing referme la fibre, facilite le démêlage et apporte brillance et souplesse.", art: "drop", topic: "produits" },
     { question: "Quel accessoire applique la mousse de rasage ?", options: ["Le blaireau", "Le peigne", "Les ciseaux", "Le miroir"], correct: 0, fact: "Le blaireau, en mousse dense et chaude, soulève les poils et prépare parfaitement la peau au rasoir.", art: "brush", topic: "outils" },
-    { question: "Que signifie « skin fade » ?", options: ["Un dégradé qui descend jusqu'à la peau, sans longueur visible", "Une coupe avec une mèche colorée", "Un rasage complet de la tête", "Une coupe dégradée uniquement sur la nuque"], correct: 0, fact: "Le skin fade (dégradé américain) part du numéro 0 à la peau et progresse sans transition visible vers le dessus.", art: "head:fade", topic: "coupe" },
+    { question: "Que signifie « skin fade » ?", options: ["Un dégradé qui descend jusqu'à la peau, sans longueur visible", "Une coupe avec une mèche colorée", "Un rasage complet de la tête", "Une coupe dégradée uniquement sur la nuque"], correct: 0, fact: "Le skin fade (dégradé américain) part du numéro 0 à la peau et progresse sans transition visible vers le dessus.", art: "coupe-fade", topic: "coupe" },
     { question: "À quelle fréquence entretient-on généralement un dégradé court ?", options: ["Tous les 2 à 3 semaines", "Tous les 6 mois", "Une fois par an", "Jamais, il tient toute la vie"], correct: 0, fact: "Un dégradé court perd sa netteté en 2 à 3 semaines : un passage régulier au salon garde le trait net.", art: "clock", topic: "coupe" },
     { question: "Quel produit applique-t-on avant d'utiliser une pince chaude ?", options: ["Une cire forte", "Un protecteur thermique", "Un shampoing sec", "Du gel-fixage"], correct: 1, fact: "Le protecteur thermique forme un bouclier autour de la fibre et évite la déshydratation causée par la chaleur.", art: "pin", topic: "produits" },
-    { question: "Qu'est-ce qu'une « raie » ?", options: ["Une séparation des cheveux sur le côté ou au milieu", "Une mèche décolorée", "Une coupe très courte sur les côtés", "Un accessoire de coiffage"], correct: 0, fact: "La raie structure toute une coiffure : elle se trace au peigne et guide le sens de la matière.", art: "head:sidepart", topic: "coupe" },
+    { question: "Qu'est-ce qu'une « raie » ?", options: ["Une séparation des cheveux sur le côté ou au milieu", "Une mèche décolorée", "Une coupe très courte sur les côtés", "Un accessoire de coiffage"], correct: 0, fact: "La raie structure toute une coiffure : elle se trace au peigne et guide le sens de la matière.", art: "coupe-undercut", topic: "coupe" },
     { question: "Comment règle-t-on la hauteur d'un fauteuil de barbier ?", options: ["Avec un bouton électronique", "Avec une pompe hydraulique ou un pied à pédale", "Il est fixe", "En soulevant le client"], correct: 1, fact: "Le fauteuil de barbier monte à la pompe hydraulique pour placer le client à la bonne hauteur de travail.", art: "chair", topic: "outils" },
     { question: "Quel accessoire humidifie les cheveux pendant la coupe ?", options: ["Le vaporisateur (spray d'eau)", "Le peigne", "Le miroir", "Le coupe-chou"], correct: 0, fact: "Un léger voile d'eau souple les fibres : la coupe est plus précise et la mèche se guide parfaitement.", art: "spray", topic: "outils" },
     { question: "Quelle est la différence entre un shampoing fort et un shampoing doux ?", options: ["Le premier nettoie en profondeur, le second convient à un usage fréquent", "Le premier est coloré, le second est blanc", "Il n'y a aucune différence", "Le doux sert uniquement à la barbe"], correct: 0, fact: "Le shampoing fort décape (produits, résidus), le shampoing doux respecte le cuir chevelu au quotidien.", art: "bottle", topic: "produits" },
-    { question: "Que désigne un « crew cut » ?", options: ["Une coupe courte et simple, inspirée des équipages militaires", "Une coupe longue attachée", "Un dégradé avec crête iroquoise", "Une coupe réservée aux enfants"], correct: 0, fact: "Le crew cut est pratique et net : court sur les côtés, légèrement plus long sur le dessus, idéal pour l'entretien.", art: "head:crew", topic: "coupe" },
-    { question: "Qu'est-ce qu'un « taper » ?", options: ["Un dégradé discret qui s'arrête avant les tempes", "Une coupe rasée de près", "Un accessoire pour la barbe", "Une coloration végétale"], correct: 0, fact: "Le taper est un dégradé subtil : les contours restent nets, la transition est douce, tout est très naturel.", art: "head:taper", topic: "coupe" },
-    { question: "Comment appelle-t-on le style où le dessus est long et les côtés rasés ?", options: ["L'undercut", "Le buzz cut", "Le crew cut", "Le taper"], correct: 0, fact: "L'undercut oppose un dessus généreux à des côtés très courts : le contraste fait toute la personnalité de la coupe.", art: "head:undercut", topic: "coupe" },
+    { question: "Que désigne un « crew cut » ?", options: ["Une coupe courte et simple, inspirée des équipages militaires", "Une coupe longue attachée", "Un dégradé avec crête iroquoise", "Une coupe réservée aux enfants"], correct: 0, fact: "Le crew cut est pratique et net : court sur les côtés, légèrement plus long sur le dessus, idéal pour l'entretien.", art: "coupe-crew", topic: "coupe" },
+    { question: "Qu'est-ce qu'un « taper » ?", options: ["Un dégradé discret qui s'arrête avant les tempes", "Une coupe rasée de près", "Un accessoire pour la barbe", "Une coloration végétale"], correct: 0, fact: "Le taper est un dégradé subtil : les contours restent nets, la transition est douce, tout est très naturel.", art: "coupe-taper", topic: "coupe" },
+    { question: "Comment appelle-t-on le style où le dessus est long et les côtés rasés ?", options: ["L'undercut", "Le buzz cut", "Le crew cut", "Le taper"], correct: 0, fact: "L'undercut oppose un dessus généreux à des côtés très courts : le contraste fait toute la personnalité de la coupe.", art: "coupe-undercut", topic: "coupe" },
     { question: "Quelle coupe a donné naissance aux coupes militaires courtes et nettes ?", options: ["Le buzz cut", "Le pompadour", "L'afro", "Le slick back"], correct: 0, fact: "Le buzz cut, né dans les armées, reste la coupe de l'entretien minimal : une seule longueur, zéro coiffage.", art: "cap", topic: "coupe" },
     { question: "À quoi sert une huile à barbe ?", options: ["À nourrir, assouplir les poils et apporter du brillant", "À raccourcir la barbe", "À colorer les poils blancs", "À laver la barbe"], correct: 0, fact: "Quelques gouttes d'huile assouplissent le poil, apaisent la peau en dessous et facilitent le coiffage.", art: "drop", topic: "barbe" },
     { question: "Combien de temps garde-t-on généralement une coupe pointue ?", options: ["4 à 6 semaines", "2 ans", "48 heures", "Jusqu'à la prochaine couleur"], correct: 0, fact: "Les pointes se scindent avec le temps : un passage toutes les 4 à 6 semaines garde la coupe saine.", art: "calendar", topic: "coupe" },
     { question: "En quoi le barbier diffère-t-il du coiffeur moderne ?", options: ["Il est spécialisé homme, barbe et rasage traditionnel", "Il ne coupe que les enfants", "Il travaille uniquement avec des ciseaux", "Il n'existe plus aujourd'hui"], correct: 0, fact: "Le barbier est expert des coupes masculines, des barbes et du rasage à l'ancienne — un vrai métier de détail.", art: "crown", topic: "histoire" },
     { question: "Où se trouve le salon Star Barbershop ?", options: ["12 rue du Maréchal Foch à Mourmelon-le-Grand", "Place du Marché à Reims", "Boulevard de la Libération à Paris", "Avenue des Champs à Épernay"], correct: 0, fact: "Le salon vous accueille au cœur de Mourmelon-le-Grand, au 12 rue du Maréchal Foch.", art: "pole", topic: "salon" },
-    { question: "Qui est le barbier du salon Star Barbershop ?", options: ["Moise, spécialiste des dégradés et des styles modernes", "Un robot coiffure", "Une équipe de 20 personnes", "Le propriétaire du bâtiment"], correct: 0, fact: "Moise, gérant et barbier du salon, est reconnu pour ses dégradés et ses styles modernes.", art: "head:crew,goatee", topic: "salon" },
+    { question: "Qui est le barbier du salon Star Barbershop ?", options: ["Moise, spécialiste des dégradés et des styles modernes", "Un robot coiffure", "Une équipe de 20 personnes", "Le propriétaire du bâtiment"], correct: 0, fact: "Moise, gérant et barbier du salon, est reconnu pour ses dégradés et ses styles modernes.", art: "chair", topic: "salon" },
     { question: "Comment réserver un créneau chez Star Barbershop ?", options: ["En ligne depuis le site, ou par téléphone / e-mail", "Uniquement sur place", "Par courrier postal", "Impossible, c'est sans rendez-vous uniquement"], correct: 0, fact: "Le bouton Réservation du site vous emmène directement au planning : quelques secondes suffisent.", art: "calendar", topic: "salon" },
-    { question: "Qu'est-ce qu'un « quiff » ?", options: ["Une mèche avant relevée en volume sur le dessus", "Une coupe totalement rasée", "Une barbe très longue", "Un chignon pour cheveux longs"], correct: 0, fact: "Le quiff pousse la matière vers le haut et vers l'avant : un volume assumé, tenu par une cire souple.", art: "head:quiff", topic: "coupe" },
-    { question: "Quelle coupe est un grand classique des textures bouclées ?", options: ["L'afro", "Le slick back", "Le taper", "Le crew cut"], correct: 0, fact: "L'afro assume le volume naturel : on travaille la matière en boucle plutôt que de la contraindre.", art: "head:afro", topic: "coupe" }
+    { question: "Qu'est-ce qu'un « quiff » ?", options: ["Une mèche avant relevée en volume sur le dessus", "Une coupe totalement rasée", "Une barbe très longue", "Un chignon pour cheveux longs"], correct: 0, fact: "Le quiff pousse la matière vers le haut et vers l'avant : un volume assumé, tenu par une cire souple.", art: "coupe-quiff", topic: "coupe" },
+    { question: "Quelle coupe est un grand classique des textures bouclées ?", options: ["L'afro", "Le slick back", "Le taper", "Le crew cut"], correct: 0, fact: "L'afro assume le volume naturel : on travaille la matière en boucle plutôt que de la contraindre.", art: "coupe-afro", topic: "coupe" }
   ];
 
   const LEVELS = {
@@ -2417,7 +2384,7 @@ function initGame(config) {
     questionEl.textContent = q.question;
     if (artEl) {
       const l = linkFor(q.topic);
-      artEl.innerHTML = (q.art ? ART.get(q.art) : "") +
+      artEl.innerHTML = (q.art ? ART.img(q.art) : "") +
         "<figcaption><a class='quiz-art-link' href='" + l.href + "'>" + l.label + "</a></figcaption>";
     }
     optionsEl.innerHTML = "";
@@ -2536,14 +2503,14 @@ function initGame(config) {
     levelContainer, submitBlock, leaderboardEl, pickerEl
   } = game.els;
 
-  /* Illustrations vectorielles originales (600×600) créées pour le jeu */
+  /* Illustrations carrées (800×800) créées pour le jeu */
   const IMAGES = [
-    { src: "image/puzzle-devanture.svg", label: "La devanture la nuit" },
-    { src: "image/puzzle-outils.svg", label: "Les outils du barbier" },
-    { src: "image/puzzle-poteau.svg", label: "Le poteau tournant" },
-    { src: "image/puzzle-coupes.svg", label: "Les 6 coupes signature" },
-    { src: "image/puzzle-fauteuil.svg", label: "Le fauteuil & le miroir" },
-    { src: "image/puzzle-barbe.svg", label: "Le rituel barbe" }
+    { src: "image/jeux/puzzle-devanture.webp", label: "La devanture la nuit" },
+    { src: "image/jeux/puzzle-outils.webp", label: "Les outils du barbier" },
+    { src: "image/jeux/puzzle-poteau.webp", label: "Le poteau tournant" },
+    { src: "image/jeux/puzzle-etagere.webp", label: "L'étagère aux flacons" },
+    { src: "image/jeux/puzzle-fauteuil.webp", label: "Le fauteuil & le miroir" },
+    { src: "image/jeux/puzzle-rasage.webp", label: "Le rituel du rasage" }
   ];
 
   const LEVELS = {
@@ -2844,7 +2811,7 @@ function initGame(config) {
     progressEl.textContent = `Client ${index + 1}/${rounds.length}`;
     setBar((index / rounds.length) * 100);
     requestEl.textContent = `« ${r.text} »`;
-    if (avatarEl) avatarEl.innerHTML = ART.client(index + Math.floor(Math.random() * 3));
+    if (avatarEl) avatarEl.innerHTML = ART.img("chair");
     optionsEl.innerHTML = "";
     feedbackEl.textContent = "";
     feedbackEl.className = "quiz-feedback";
