@@ -1,7 +1,7 @@
 /* =========================================================
    STAR BARBERSHOP — SALLE DE JEUX
    Noyau commun (onglets, filtres solo/multi, son, classements, utilitaires)
-   puis 12 mini-jeux (chacun isolé derrière une garde).
+   puis 10 mini-jeux (chacun isolé derrière une garde).
    ========================================================= */
 
 /* ---------------- Illustrations vectorielles partagées ----------------
@@ -115,7 +115,7 @@ const ART = (function () {
    dans localStorage, affichés dans le bandeau de la page jeux. */
 const ACHV = (function () {
   const KEY = "starbarbershop_achv";
-  const GAMES = ["catch", "g2048", "mine", "memory", "connect4", "simon", "hangman", "quiz", "puzzle", "haircut", "mime", "jokes"];
+  const GAMES = ["catch", "g2048", "mine", "memory", "connect4", "simon", "hangman", "quiz", "puzzle", "haircut"];
 
   function unlocked() {
     try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
@@ -154,8 +154,6 @@ const ACHV = (function () {
     { id: "minefast", icon: "clock", title: "Déminage express", desc: "Terminer un démineur en moins de 3 minutes", check: () => best("mine") != null && best("mine") <= 180 },
     { id: "memofast", icon: "medal", title: "Mémoire d'acier", desc: "Terminer un memory en 12 coups ou moins", check: () => minScore("memory") <= 12 },
     { id: "puzzle80", icon: "star", title: "Vue d'ensemble", desc: "Résoudre un puzzle en 80 coups ou moins", check: () => minScore("puzzle") <= 80 },
-    { id: "mime", icon: "medal", title: "Premier tour de mime", desc: "Terminer une partie de Mime Express", check: () => entries("mime").length >= 1 || (best("mime") || 0) > 0 },
-    { id: "laugh", icon: "bulb", title: "Fou rire garanti", desc: "Marquer 15 points de rire à Blagues & Anecdotes", check: () => maxScore("jokes") >= 15 || (best("jokes") || 0) >= 15 },
     { id: "expert", icon: "crown", title: "Niveau expert", desc: "Enregistrer un score en niveau Expert ou Difficile", check: () => GAMES.some(id => entries(id).some(e => /expert|difficile/i.test(e.level || ""))) }
   ];
 
@@ -169,7 +167,7 @@ const ACHV = (function () {
       return "<span class='achv-chip" + (on ? "" : " locked") + "' title='" + d.title + " — " + d.desc + "'>" +
         ART.get(d.icon) + "<span class='achv-name'>" + d.title + "</span></span>";
     }).join("");
-    if (count) count.textContent = have.length + "/" + defs.length;
+    if (count) count.textContent = defs.filter(d => have.indexOf(d.id) !== -1).length + "/" + defs.length;
   }
 
   function toast(d) {
@@ -1232,10 +1230,10 @@ function initGame(config) {
       timeEl: "mine-time",
       modeBtn: "mine-mode-btn",
       restartBtn: "mine-restart",
-      replayBtn: "mine-replay-btn",
-      overlay: "mine-overlay",
-      overlayTitle: "mine-overlay-title",
-      overlayText: "mine-overlay-text",
+      resultEl: "mine-result",
+      resultTitle: "mine-result-title",
+      resultText: "mine-result-text",
+      legendEl: "mine-legend",
       levelContainer: "mine-level-select",
       submitBlock: "mine-score-submit",
       leaderboardEl: "mine-leaderboard"
@@ -1250,14 +1248,13 @@ function initGame(config) {
     },
     levels: { onChange: level => { currentLevel = level; newGame(); } },
     clicks: {
-      restartBtn: () => newGame(),
-      replayBtn: () => newGame()
+      restartBtn: () => newGame()
     }
   });
   if (!game) return;
   const {
-    boardEl, leftEl, timeEl, modeBtn, restartBtn, replayBtn, overlay,
-    overlayTitle, overlayText, levelContainer, submitBlock, leaderboardEl
+    boardEl, leftEl, timeEl, modeBtn, restartBtn, resultEl,
+    resultTitle, resultText, legendEl, levelContainer, submitBlock, leaderboardEl
   } = game.els;
 
   const LEVELS = {
@@ -1333,40 +1330,50 @@ function initGame(config) {
     }
   }
 
+  /* Fin de partie : montre toutes les mines, y compris sous les drapeaux,
+     et signale les drapeaux posés sur une case sans mine */
+  function revealMines(win, boomR, boomC) {
+    cells.forEach((row, r) => row.forEach((cell, col) => {
+      const node = nodes[r][col];
+      if (cell.mine) {
+        const boom = r === boomR && col === boomC;
+        node.classList.remove("is-flag");
+        node.classList.add("is-open", boom ? "is-boom" : (win || cell.flag ? "is-safe" : "is-mine"));
+        node.innerHTML = ART.get("bomb");
+      } else if (cell.flag) {
+        node.classList.add("is-wrong");
+      }
+    }));
+    boardEl.classList.add("is-over");
+  }
+
   function endGame(win, boomR, boomC) {
     over = true;
     timer.stop();
-    const c = cfg();
-    for (let r = 0; r < c.rows; r++) {
-      for (let col = 0; col < c.cols; col++) {
-        const node = nodes[r][col];
-        if (cells[r][col].mine && !cells[r][col].flag) {
-          node.classList.add("is-open", "is-mine");
-          node.innerHTML = ART.get("bomb");
-        }
-        if (boomR === r && boomC === col) node.classList.add("is-boom");
-      }
-    }
+    revealMines(win, boomR, boomC);
     if (win) {
       const record = bestSet("mine", timer.seconds, false);
       SFX.win();
-      overlayTitle.textContent = "Grille déminée !";
-      overlayText.textContent = `Temps : ${fmtTime(timer.seconds)} · Record : ${fmtTime(record)}`;
+      resultTitle.textContent = "Grille déminée !";
+      resultText.textContent = `Temps : ${fmtTime(timer.seconds)} · Record : ${fmtTime(record)}`;
       if (submitBlock) submitBlock.style.display = "flex";
     } else {
       SFX.lose();
-      overlayTitle.textContent = "Boom !";
-      overlayText.textContent = "Vous avez touché une mine. Relevez le défi à nouveau !";
+      resultTitle.textContent = "Boom !";
+      resultText.textContent = `Vous avez touché une mine. Voici où se cachaient les ${cfg().mines} mines de la grille.`;
     }
-    overlay.style.display = "flex";
+    // Le résultat s'affiche sous la grille pour laisser les mines visibles
+    legendEl.hidden = win;
+    resultEl.hidden = false;
+    resultEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   function openCell(r, col) {
     if (over) return;
     const cell = cells[r][col];
     if (cell.open) return;
-    if (cell.flag) return;
     if (flagMode) { toggleFlag(r, col); return; }
+    if (cell.flag) return;
     if (!started) {
       started = true;
       placeMines(r, col);
@@ -1404,7 +1411,8 @@ function initGame(config) {
     cells = Array.from({ length: c.rows }, () =>
       Array.from({ length: c.cols }, () => ({ mine: false, open: false, flag: false, n: 0 })));
     nodes = [];
-    overlay.style.display = "none";
+    resultEl.hidden = true;
+    boardEl.classList.remove("is-over");
     if (submitBlock) submitBlock.style.display = "none";
     boardEl.innerHTML = "";
     boardEl.style.setProperty("--cell", c.cell + "px");
@@ -2906,451 +2914,4 @@ function initGame(config) {
   }
 
   game.start(() => { buildRounds(); renderRound(); });
-})();
-
-/* ============================
-   JEU 11 — MIME EXPRESS (à plusieurs)
-   ============================ */
-(function () {
-  const game = initGame({
-    id: "mime",
-    els: {
-      teamsEl: "mime-teams",
-      turnEl: "mime-turn",
-      teamEl: "mime-team",
-      timeEl: "mime-time",
-      categoryEl: "mime-category",
-      wordEl: "mime-word",
-      revealBtn: "mime-reveal-btn",
-      startBtn: "mime-start-btn",
-      guessBtn: "mime-guess-btn",
-      passBtn: "mime-pass-btn",
-      nextBtn: "mime-next-btn",
-      messageEl: "mime-message",
-      resultEl: "mime-result",
-      scoreTextEl: "mime-score-text",
-      restartBtn: "mime-restart-btn",
-      levelContainer: "mime-level-select",
-      submitBlock: "mime-score-submit",
-      leaderboardEl: "mime-leaderboard"
-    },
-    required: ["teamsEl"],
-    leaderboard: { format: e => e.score + " pts" },
-    score: {
-      input: "mime-name-input",
-      button: "mime-save-score-btn",
-      entry: name => ({
-        name,
-        score: teams.reduce((m, t) => Math.max(m, t.points), 0),
-        level: teamsCount + " équipes"
-      }),
-      sort: (a, b) => b.score - a.score
-    },
-    levels: {
-      onChange: level => {
-        teamsCount = Math.max(2, Math.min(4, parseInt(level, 10) || 2));
-        restart();
-      }
-    },
-    clicks: {
-      startBtn: () => startTurn(),
-      nextBtn: () => nextTurn(),
-      restartBtn: () => restart()
-    },
-    rawClicks: { revealBtn: revealWord },
-    onShow: () => { if (resultEl.style.display !== "flex") renderTeams(); }
-  });
-  if (!game) return;
-  const {
-    teamsEl, turnEl, teamEl, timeEl, categoryEl, wordEl, revealBtn,
-    startBtn, guessBtn, passBtn, nextBtn, messageEl, resultEl,
-    scoreTextEl, restartBtn, levelContainer, submitBlock, leaderboardEl
-  } = game.els;
-
-  const TURN_SECONDS = 45;
-
-  const DECK = [
-    { c: "Au salon", w: "Un barbier qui rase son client" },
-    { c: "Au salon", w: "Le poteau tournant" },
-    { c: "Au salon", w: "Le fauteuil qui s'incline" },
-    { c: "Au salon", w: "Le blaireau qui mousse" },
-    { c: "Au salon", w: "Une coupe ratée sous la tondeuse" },
-    { c: "Au salon", w: "Le rasoir qui vibre" },
-    { c: "Au salon", w: "La serviette chaude sur le visage" },
-    { c: "Au salon", w: "Le client qui découvre sa coupe" },
-    { c: "Animaux", w: "Un chat qui fait ses ongles" },
-    { c: "Animaux", w: "Un singe qui mange une banane" },
-    { c: "Animaux", w: "Un canard qui nage" },
-    { c: "Animaux", w: "Un dinosaure qui marche" },
-    { c: "Animaux", w: "Un fantôme qui effraie" },
-    { c: "Métiers", w: "Un pompier qui éteint un feu" },
-    { c: "Métiers", w: "Un facteur qui sonne à la porte" },
-    { c: "Métiers", w: "Un chirurgien concentré" },
-    { c: "Métiers", w: "Un peintre en plein mur" },
-    { c: "Métiers", w: "Un policier qui fait stop" },
-    { c: "Sports", w: "Le tournoi de ping-pong" },
-    { c: "Sports", w: "Un gardien de but" },
-    { c: "Sports", w: "Le plongeon de haut vol" },
-    { c: "Sports", w: "Le vélo sans mains" },
-    { c: "Sports", w: "Le kara-té qui frappe" },
-    { c: "Sports", w: "L'arbitre qui siffle un penalty" },
-    { c: "Nourriture", w: "Manger des spaghettis" },
-    { c: "Nourriture", w: "Boire un café brûlant" },
-    { c: "Nourriture", w: "Ouvrir une bouteille pétillante" },
-    { c: "Nourriture", w: "Le gâteau d'anniversaire" },
-    { c: "Films & séries", w: "Un super-héros qui vole" },
-    { c: "Films & séries", w: "Le robot du futur" },
-    { c: "Films & séries", w: "Tom qui court après Jerry" },
-    { c: "Films & séries", w: "Le méchant qui ricane" },
-    { c: "Expressions", w: "Avoir la pêche" },
-    { c: "Expressions", w: "Couper la poisse" },
-    { c: "Expressions", w: "Se donner un coup de main" },
-    { c: "Expressions", w: "Être sur un nuage" }
-  ];
-
-  let teamsCount = 2;
-  let teams = [];
-  let teamIdx = 0;
-  let deck = [];
-  let card = null;
-  let playing = false;
-  let iv = null;
-  let timeLeft = TURN_SECONDS;
-
-  function buildTeams() {
-    teams = [];
-    for (let i = 0; i < teamsCount; i++) teams.push({ name: "Équipe " + (i + 1), points: 0 });
-    teamIdx = 0;
-  }
-
-  function buildDeck() { deck = shuffleArray(DECK); }
-
-  function maskWord() {
-    wordEl.textContent = "· · · · ·";
-    wordEl.classList.add("is-hidden");
-  }
-
-  function drawCard() {
-    if (!deck.length) buildDeck();
-    card = deck.pop();
-    categoryEl.textContent = card.c;
-    maskWord();
-  }
-
-  function revealWord() {
-    if (!card) return;
-    wordEl.textContent = card.w;
-    wordEl.classList.remove("is-hidden");
-    SFX.reveal();
-  }
-
-  function renderTeams() {
-    teamsEl.innerHTML = teams.map((t, i) =>
-      "<div class='mime-team-card" + (i === teamIdx ? " active" : "") + "'>" +
-      "<span class='mime-team-name'>" + t.name + "</span>" +
-      "<strong class='mime-team-score'>" + t.points + "</strong></div>").join("");
-    if (turnEl) turnEl.textContent = (teamIdx + 1) + "/" + teamsCount;
-    if (teamEl) teamEl.textContent = teams[teamIdx].name;
-  }
-
-  function stopTimer() { if (iv) clearInterval(iv); iv = null; }
-
-  function setMessage(text, kind) {
-    if (!messageEl) return;
-    messageEl.textContent = text || "";
-    messageEl.className = "quiz-feedback" + (kind ? " " + kind : "");
-  }
-
-  function idleTurn() {
-    playing = false;
-    stopTimer();
-    timeLeft = TURN_SECONDS;
-    if (timeEl) timeEl.textContent = timeLeft + "s";
-    maskWord();
-    if (startBtn) startBtn.style.display = "inline-flex";
-    if (revealBtn) revealBtn.style.display = "inline-flex";
-    if (guessBtn) guessBtn.style.display = "none";
-    if (passBtn) passBtn.style.display = "none";
-    if (nextBtn) nextBtn.style.display = "none";
-  }
-
-  function startTurn() {
-    playing = true;
-    timeLeft = TURN_SECONDS;
-    if (timeEl) timeEl.textContent = timeLeft + "s";
-    if (startBtn) startBtn.style.display = "none";
-    if (guessBtn) guessBtn.style.display = "inline-flex";
-    if (passBtn) passBtn.style.display = "inline-flex";
-    setMessage("À " + teams[teamIdx].name + " de mimer : affichez le mot, puis lancez le chrono !");
-    stopTimer();
-    iv = setInterval(() => {
-      timeLeft--;
-      if (timeEl) timeEl.textContent = Math.max(timeLeft, 0) + "s";
-      if (timeLeft > 0 && timeLeft <= 5) SFX.tick();
-      if (timeLeft <= 0) endTurn();
-    }, 1000);
-  }
-
-  function endTurn() {
-    if (!playing) return;
-    playing = false;
-    stopTimer();
-    if (guessBtn) guessBtn.style.display = "none";
-    if (passBtn) passBtn.style.display = "none";
-    if (revealBtn) revealBtn.style.display = "none";
-    if (nextBtn) nextBtn.style.display = "inline-flex";
-    setMessage("Temps écoulé pour " + teams[teamIdx].name + " — " + teams[teamIdx].points + " point(s) !", "quiz-feedback-incorrect");
-    SFX.bad();
-  }
-
-  function showResult() {
-    stopTimer();
-    playing = false;
-    const best = teams.reduce((m, t) => Math.max(m, t.points), -Infinity);
-    const winners = teams.filter(t => t.points === best).map(t => t.name);
-    scoreTextEl.textContent = winners.length > 1
-      ? "Égalité parfaite : " + winners.join(" & ") + " finissent à " + best + " points !"
-      : "🏆 " + winners[0] + " l'emporte avec " + best + " points !";
-    resultEl.style.display = "flex";
-    if (startBtn) startBtn.style.display = "none";
-    if (revealBtn) revealBtn.style.display = "none";
-    setMessage("Bravo pour ce tour de mime — la salle a ri !", "quiz-feedback-correct");
-    SFX.win();
-    ACHV.evaluate(true);
-    if (submitBlock) submitBlock.style.display = "flex";
-  }
-
-  function nextTurn() {
-    teamIdx++;
-    if (teamIdx >= teamsCount) { showResult(); return; }
-    renderTeams();
-    drawCard();
-    idleTurn();
-    setMessage("À vous, " + teams[teamIdx].name + " : lancez le chrono quand tout le monde est prêt !");
-    SFX.flip();
-  }
-
-  function restart() {
-    stopTimer();
-    buildTeams();
-    buildDeck();
-    drawCard();
-    renderTeams();
-    idleTurn();
-    if (resultEl) resultEl.style.display = "none";
-    if (submitBlock) submitBlock.style.display = "none";
-    setMessage("L'équipe 1 s'apprête à mimez — lancez le chrono quand vous êtes prêt !");
-  }
-
-  if (guessBtn) {
-    guessBtn.addEventListener("click", () => {
-      if (!playing) return;
-      SFX.good();
-      teams[teamIdx].points++;
-      renderTeams();
-      drawCard();
-      setMessage("Bien vu ! +1 point pour " + teams[teamIdx].name + " — mot suivant !", "quiz-feedback-correct");
-    });
-  }
-
-  if (passBtn) {
-    passBtn.addEventListener("click", () => {
-      if (!playing) return;
-      SFX.click();
-      drawCard();
-      setMessage("Mot suivant, sans point !");
-    });
-  }
-
-  game.start(restart);
-})();
-
-/* ============================
-   JEU 12 — BLAGUES & ANECDOTES (à plusieurs)
-   ============================ */
-(function () {
-  const game = initGame({
-    id: "jokes",
-    els: {
-      setupEl: "joke-setup",
-      tagEl: "joke-tag",
-      punchEl: "joke-punchline",
-      revealBtn: "jokes-reveal-btn",
-      ratingEl: "joke-rating",
-      nextBtn: "jokes-next-btn",
-      progressEl: "jokes-progress",
-      scoreEl: "jokes-score",
-      laughsEl: "jokes-laughs",
-      resultEl: "jokes-result",
-      scoreTextEl: "jokes-score-text",
-      restartBtn: "jokes-restart-btn",
-      levelContainer: "jokes-level-select",
-      submitBlock: "jokes-score-submit",
-      leaderboardEl: "jokes-leaderboard"
-    },
-    required: ["setupEl"],
-    leaderboard: { format: e => e.score + " pts" },
-    score: {
-      input: "jokes-name-input",
-      button: "jokes-save-score-btn",
-      entry: name => ({ name, score, level: MODES[currentLevel].label }),
-      sort: (a, b) => b.score - a.score
-    },
-    levels: { onChange: level => { currentLevel = level; restart(); } },
-    clicks: {
-      nextBtn: () => { index++; renderCard(); },
-      restartBtn: () => restart()
-    },
-    rawClicks: { revealBtn: reveal },
-    onShow: () => { if (resultEl.style.display !== "flex") renderCard(); }
-  });
-  if (!game) return;
-  const {
-    setupEl, tagEl, punchEl, revealBtn, ratingEl, nextBtn, progressEl,
-    scoreEl, laughsEl, resultEl, scoreTextEl, restartBtn,
-    levelContainer, submitBlock, leaderboardEl
-  } = game.els;
-
-  const CARDS = [
-    { type: "Blague", text: "Pourquoi les plongeurs plongent-ils toujours en arrière et jamais en avant ?", punch: "Parce que sinon, ils tombent dans le bateau." },
-    { type: "Blague", text: "Qu'est-ce qui est jaune et qui attend ?", punch: "Jonathan." },
-    { type: "Blague", text: "Que dit une imprimante dans l'eau ?", punch: "« J'ai papier ! »" },
-    { type: "Blague", text: "C'est l'histoire d'un pingouin qui respire par les fesses.", punch: "Un jour, il s'assoit… et il meurt." },
-    { type: "Blague", text: "Quel est le comble pour un électricien ?", punch: "De ne pas être au courant." },
-    { type: "Blague", text: "Que fait une fraise sur un cheval ?", punch: "Tagada, tagada !" },
-    { type: "Blague", text: "Monsieur et Madame Térieur ont deux fils. Comment s'appellent-ils ?", punch: "Alain et Alex." },
-    { type: "Blague", text: "La maîtresse : « Toto, cite-moi un mammifère qui n'a pas de dents. »", punch: "« Ma grand-mère ! »" },
-    { type: "Blague", text: "Chuck Norris a compté jusqu'à l'infini.", punch: "Deux fois." },
-    { type: "Blague", text: "Chuck Norris ne se mouille jamais.", punch: "C'est l'eau qui se Chuck-Norrise." },
-    { type: "Blague", text: "Qu'est-ce qui est petit, carré et jaune ?", punch: "Un petit carré jaune." },
-    { type: "Blague", text: "Pourquoi Napoléon n'a-t-il jamais déménagé ?", punch: "Parce qu'il avait un Bonaparte." },
-    { type: "Blague", text: "Que dit un oignon quand il se cogne ?", punch: "« Aïe ! »" },
-    { type: "Blague", text: "Quel est le sport le plus silencieux ?", punch: "Le parachute." },
-    { type: "Blague", text: "Pourquoi les vaches ferment-elles les yeux pendant la traite ?", punch: "Pour faire du lait concentré." },
-    { type: "Blague", text: "Que se passe-t-il quand deux poissons s'énervent ?", punch: "Le thon monte." },
-    { type: "Blague", text: "Un homme entre dans un café…", punch: "Plouf." },
-    { type: "Blague", text: "Quelle est la femelle du hamster ?", punch: "L'Amsterdam." },
-    { type: "Blague", text: "Pourquoi les éléphants n'utilisent-ils pas d'ordinateur ?", punch: "Parce qu'ils ont peur de la souris." },
-    { type: "Blague", text: "Qu'est-ce qu'un yaourt dans la forêt ?", punch: "Un yaourt nature." },
-    { type: "Blague", text: "Comment appelle-t-on un boomerang qui ne revient pas ?", punch: "Un bout de bois." },
-    { type: "Blague", text: "Quel animal a le plus de dents ?", punch: "La petite souris." },
-    { type: "Blague", text: "« Docteur, docteur, j'ai l'impression d'être invisible ! »", punch: "« Qui a dit ça ? »" },
-    { type: "Blague", text: "« Docteur, j'ai mal à l'œil droit chaque fois que je bois mon café. »", punch: "« Essayez d'enlever la cuillère de la tasse. »" },
-    { type: "Blague", text: "Qu'est-ce qui est vert et qui monte et qui descend ?", punch: "Un petit pois dans un ascenseur." },
-    { type: "Blague", text: "Pourquoi les Français mangent-ils des escargots ?", punch: "Parce qu'ils n'aiment pas la restauration rapide." },
-    { type: "Blague", text: "Deux grains de sable arrivent dans le désert. L'un dit à l'autre :", punch: "« Dis donc, il y a du monde aujourd'hui ! »" },
-    { type: "Blague", text: "C'est un aveugle qui entre dans un bar…", punch: "… puis dans une table, puis dans une chaise." },
-    { type: "Blague", text: "Quel est le comble pour un jardinier ?", punch: "De raconter des salades." },
-    { type: "Blague", text: "Pourquoi les coiffeurs sont-ils d'excellents conducteurs ?", punch: "Parce qu'ils connaissent tous les raccourcis." },
-    { type: "Blague", text: "Comment appelle-t-on un chien qui n'a pas de pattes ?", punch: "On ne l'appelle pas : on va le chercher." },
-    { type: "Blague", text: "J'ai raconté une blague sur le chômage…", punch: "… mais elle n'a pas marché." },
-    { type: "Blague", text: "Pourquoi le livre de maths est-il toujours triste ?", punch: "Parce qu'il a trop de problèmes." },
-    { type: "Blague", text: "Que dit un escargot quand il croise une limace ?", punch: "« Oh, un nudiste ! »" },
-    { type: "Blague", text: "Comment la chouette sait-elle que son mari fait la tête ?", punch: "Parce qu'hiboude." },
-    { type: "Blague", text: "Pourquoi les canards sont-ils toujours à l'heure ?", punch: "Parce qu'ils sont dans l'étang." },
-    { type: "Blague", text: "Que fait un crocodile quand il croise une superbe femelle ?", punch: "Il Lacoste." },
-    { type: "Blague", text: "Pourquoi les squelettes ne se battent-ils jamais entre eux ?", punch: "Parce qu'ils n'ont pas les tripes." },
-    { type: "Blague", text: "Qu'est-ce qu'un canif ?", punch: "Un petit fien." },
-    { type: "Blague", text: "Comment appelle-t-on un chat tombé dans un pot de peinture le jour de Noël ?", punch: "Un chat-peint de Noël." },
-    { type: "Blague", text: "Une maman tomate se retourne vers son petit qui traîne derrière elle et lui crie :", punch: "« Ketchup ! »" },
-    { type: "Blague", text: "Que dit un zéro à un huit ?", punch: "« Sympa, ta ceinture ! »" },
-    { type: "Blague", text: "Pourquoi les fantômes sont-ils de si mauvais menteurs ?", punch: "Parce qu'on voit à travers eux." },
-    { type: "Blague", text: "Le serveur : « Comment avez-vous trouvé votre steak ? »", punch: "« Par hasard, en soulevant une frite. »" },
-    { type: "Anecdote", text: "Le poteau tournant blanc, rouge et bleu vient du Moyen Âge.", punch: "Le rouge évoquait le sang, le bleu les veines, le blanc les pansements : les barbiers étaient aussi chirurgiens." },
-    { type: "Anecdote", text: "Le mot « barbier » vient du latin barba.", punch: "Il signifie tout simplement… barbe !" },
-    { type: "Anecdote", text: "Le blaireau doit son nom au pinceau.", punch: "Les poils les plus doux pour étaler la mousse venaient autrefois de la queue du blaireau." },
-    { type: "Anecdote", text: "En Égypte antique, se raser était un signe de pureté.", punch: "Les prêtres se rasaient entièrement le crâne et portaient des perruques." },
-    { type: "Anecdote", text: "Le mot « coiffeur » vient aussi d'un vieux mot latin.", punch: "« Coife » désignait un bonnet ou un casque : la coiffe qui protège les cheveux." },
-    { type: "Anecdote", text: "Le barbier-chirurgien a longtemps été le médecin du peuple.", punch: "Il extrayait les dents et soignait les plaies, avant d'être interdit de chirurgie au XIXe siècle." },
-    { type: "Anecdote", text: "Le fauteuil de barbier est un vrai bijou mécanique.", punch: "Il s'incline, s'élève et pivote grâce à un mécanisme hydraulique popularisé au XIXe siècle." },
-    { type: "Anecdote", text: "Le dégradé moderne doit tout à la tondeuse.", punch: "Les lames réglables ont rendu possibles les fondus progressifs qui font le style d'aujourd'hui." },
-    { type: "Anecdote", text: "Le mot « shampoing » vient du hindi.", punch: "« Chāmpo » signifiait masser la tête, bien avant l'invention des bouteilles de gel." },
-    { type: "Anecdote", text: "Le peigne est l'un des plus vieux outils de beauté.", punch: "On en taillait déjà de l'ivoire dans l'Antiquité, avant même l'invention des ciseaux modernes." },
-    { type: "Anecdote", text: "Au XIXe siècle, on offrait des cheveux à ses proches.", punch: "Des mèches tressées servaient de souvenir, un peu comme une photo avant l'instantanée." },
-    { type: "Anecdote", text: "Porter ou raser sa barbe a toujours été un message.", punch: "Selon les époques, la barbe signalait le rang, le métier ou les convictions de celui qui la portait." },
-    { type: "Anecdote", text: "Le salon de barbier est d'abord un lieu de discussion.", punch: "Sport, actualités, vie du quartier : ici aussi, on repart avec une coupe et deux ou trois histoires." },
-    { type: "Anecdote", text: "La barbe continue de vieillir avec vous.", punch: "Elle blanchit comme les cheveux : autant en profiter tant qu'elle est encore bien colorée !" }
-  ];
-
-  const MODES = {
-    facile: { label: "Blagues", filter: "Blague", count: 10 },
-    moyen: { label: "Anecdotes", filter: "Anecdote", count: 8 },
-    difficile: { label: "Mélange", filter: null, count: 12 }
-  };
-
-  let currentLevel = "facile";
-  let deck = [];
-  let index = 0;
-  let score = 0;
-  let laughs = 0;
-
-  function buildDeck() {
-    const cfg = MODES[currentLevel];
-    const pool = cfg.filter ? CARDS.filter(c => c.type === cfg.filter) : CARDS.slice();
-    deck = shuffleArray(pool).slice(0, Math.min(cfg.count, pool.length));
-    index = 0;
-    score = 0;
-    laughs = 0;
-    if (scoreEl) scoreEl.textContent = 0;
-    if (laughsEl) laughsEl.textContent = 0;
-  }
-
-  function renderCard() {
-    if (index >= deck.length) { showResult(); return; }
-    const card = deck[index];
-    if (tagEl) tagEl.textContent = card.type;
-    setupEl.textContent = card.text;
-    if (punchEl) { punchEl.textContent = card.punch; punchEl.style.display = "none"; }
-    if (revealBtn) revealBtn.style.display = "inline-flex";
-    if (ratingEl) ratingEl.style.display = "none";
-    if (nextBtn) nextBtn.style.display = "none";
-    if (resultEl) resultEl.style.display = "none";
-    if (progressEl) progressEl.textContent = (index + 1) + "/" + deck.length;
-  }
-
-  function reveal() {
-    if (punchEl) punchEl.style.display = "block";
-    if (revealBtn) revealBtn.style.display = "none";
-    if (ratingEl) ratingEl.style.display = "flex";
-    SFX.reveal();
-  }
-
-  function rate(points) {
-    score += points;
-    if (points >= 5) laughs++;
-    if (scoreEl) scoreEl.textContent = score;
-    if (laughsEl) laughsEl.textContent = laughs;
-    SFX.good();
-    if (ratingEl) ratingEl.style.display = "none";
-    if (nextBtn) nextBtn.style.display = "inline-flex";
-    nextBtn.textContent = index + 1 >= deck.length ? "Voir mon score" : "Carte suivante";
-  }
-
-  function showResult() {
-    const max = deck.length * 5;
-    const pct = max ? Math.round((score / max) * 100) : 0;
-    let verdict = "Un petit rire, mais un rire quand même !";
-    if (pct >= 70) verdict = "Fou rire garanti, la salle a explosé !";
-    else if (pct >= 40) verdict = "Bon rire, l'ambiance est lancée !";
-    if (scoreTextEl) scoreTextEl.textContent = "Points rire : " + score + "/" + max + " · " + verdict;
-    if (resultEl) resultEl.style.display = "flex";
-    if (nextBtn) nextBtn.style.display = "none";
-    if (pct >= 40) SFX.win(); else SFX.lose();
-    ACHV.evaluate(true);
-    if (submitBlock) submitBlock.style.display = "flex";
-  }
-
-  function restart() {
-    buildDeck();
-    renderCard();
-    if (submitBlock) submitBlock.style.display = "none";
-  }
-
-  if (ratingEl) {
-    ratingEl.querySelectorAll(".joke-rate").forEach(btn => {
-      btn.addEventListener("click", () => { rate(Number(btn.dataset.points) || 1); });
-    });
-  }
-
-  game.start(restart);
 })();

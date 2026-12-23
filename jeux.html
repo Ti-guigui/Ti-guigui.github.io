@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Jeux — Star Barbershop</title>
-  <meta name="description" content="Patientez en jouant : douze mini-jeux gratuits (2048, démineur, puissance 4, memory, quiz, mime, blagues…) en solo ou à plusieurs, avec niveaux de difficulté, classement et effets sonores, sur le site de Star Barbershop à Mourmelon-le-Grand.">
+  <meta name="description" content="Patientez en jouant : dix mini-jeux gratuits (2048, démineur, puissance 4, memory, quiz, puzzle…) en solo ou à deux, avec règles du jeu, niveaux de difficulté, classement et effets sonores, sur le site de Star Barbershop à Mourmelon-le-Grand.">
   <link rel="canonical" href="https://www.starbarbershop.fr/jeux.html">
 
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
@@ -44,7 +44,7 @@
   <a class="games-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Retour au salon</a>
   <span class="eyebrow">En attendant votre tour</span>
   <h1>Salle de jeux</h1>
-  <p>Douze jeux gratuits — réflexes, logique, mémoire, culture générale — dont <strong>trois à plusieurs</strong> (Puissance 4, Mime Express et Blagues &amp; Anecdotes) pour faire rire tout le monde pendant l'attente. Filtrez d'un clic entre jeux <strong>solo</strong> et jeux <strong>à plusieurs</strong>, choisissez votre niveau, profitez des effets sonores et des illustrations originales, et tenez le classement des meilleurs scores enregistré sur cet appareil. Cumulez aussi les <strong>succès</strong> à débloquer, affichés juste en dessous&nbsp;!</p>
+  <p>Dix jeux gratuits (réflexes, logique, mémoire, culture générale), dont <strong>Puissance 4</strong> jouable à deux sur le même écran. Les <strong>règles</strong> sont expliquées dans chaque jeu. Choisissez votre niveau, profitez des effets sonores et des illustrations originales, et tenez le classement des meilleurs scores enregistré sur cet appareil. Cumulez aussi les <strong>succès</strong> à débloquer, affichés juste en dessous&nbsp;!</p>
 </section>
 
 <section id="jeux" class="games">
@@ -60,7 +60,7 @@
   </div>
 
   <div class="achv-block">
-    <span class="achv-title"><i class="fa-solid fa-medal"></i> Vos succès <strong id="achv-count">0/16</strong></span>
+    <span class="achv-title"><i class="fa-solid fa-medal"></i> Vos succès <strong id="achv-count">0/14</strong></span>
     <div id="achv-strip" class="achv-strip" aria-label="Succès à débloquer"></div>
   </div>
 
@@ -81,8 +81,6 @@
     <button class="game-tab" data-game="quiz"><i class="fa-solid fa-circle-question"></i> Quiz coiffure</button>
     <button class="game-tab" data-game="puzzle"><i class="fa-solid fa-puzzle-piece"></i> Puzzle</button>
     <button class="game-tab" data-game="haircut"><i class="fa-solid fa-user-tie"></i> Trouve la bonne coupe</button>
-    <button class="game-tab" data-game="mime" data-mode="multi"><i class="fa-solid fa-masks-theater"></i> Mime Express</button>
-    <button class="game-tab" data-game="jokes" data-mode="multi"><i class="fa-solid fa-face-laugh-squint"></i> Blagues &amp; Anecdotes</button>
   </div>
 
   <p class="game-selector-hint"><i class="fa-solid fa-expand"></i> Touchez un jeu pour l'ouvrir en plein écran</p>
@@ -108,6 +106,18 @@
         </div>
       </div>
       <p class="game-help">Cliquez sur les objets avant qu'ils ne touchent le sol. Les étoiles rapportent 5 points, les cœurs offrent une vie — et il vaut mieux éviter les bombes&nbsp;!</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> attrapez un maximum d'objets avant de perdre toutes vos vies.</p>
+        <ul>
+          <li>Touchez ou cliquez chaque objet avant qu'il n'atteigne le sol. La chute s'accélère avec votre score.</li>
+          <li>Un objet de coiffure vaut 1 point, une étoile 5 points. Un cœur rend une vie (5 au maximum).</li>
+          <li>Ne touchez pas les bombes&nbsp;: elles coûtent une vie. Laissez-les tomber, c'est sans danger.</li>
+          <li>Un objet ou une étoile qui touche le sol coûte aussi une vie.</li>
+          <li>Toutes les 5 prises d'affilée, vos points sont multipliés&nbsp;: ×2, ×3, puis ×4. La série s'arrête si vous ratez un objet, touchez une bombe ou restez plus d'une seconde et demie sans rien attraper.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> 4 vies en Facile, 3 en Moyen, 2 en Difficile, avec des objets plus rapides et plus nombreux.</p>
+      </details>
       <div class="game-stage">
         <div id="catch-area" class="catch-area">
           <div id="catch-overlay" class="game-overlay">
@@ -143,6 +153,18 @@
         </div>
       </div>
       <p class="game-help">Flèches du clavier, boutons ci-dessous ou glissement sur la grille : fusionnez les tuiles identiques jusqu'à atteindre l'objectif.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> fusionnez les tuiles pour créer celle de l'objectif choisi.</p>
+        <ul>
+          <li>À chaque coup, toutes les tuiles glissent ensemble dans la direction choisie, jusqu'au bord ou jusqu'à une autre tuile.</li>
+          <li>Deux tuiles de même valeur qui se rencontrent fusionnent&nbsp;: 2 et 2 font 4, 4 et 4 font 8, etc. Une tuile ne fusionne qu'une fois par coup.</li>
+          <li>Après chaque coup, une nouvelle tuile (2, parfois 4) apparaît sur une case libre.</li>
+          <li>Chaque fusion rapporte la valeur de la tuile créée.</li>
+          <li>«&nbsp;Annuler&nbsp;» revient un coup en arrière. La partie est perdue quand la grille est pleine et qu'aucune fusion n'est possible.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> l'objectif est la tuile 512, 1024 ou 2048. Une fois atteint, vous pouvez continuer pour améliorer votre score.</p>
+      </details>
       <div class="game-stage">
         <div id="g2048-board" class="g2048-board">
           <div id="g2048-overlay" class="game-overlay" style="display:none;">
@@ -191,14 +213,31 @@
         </div>
       </div>
       <p class="game-help">Cliquez une case pour la révéler, clic droit (ou mode 🚩 drapeau) pour marquer une mine. Le premier clic est toujours sans danger.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> ouvrez toutes les cases qui ne cachent pas de mine, le plus vite possible.</p>
+        <ul>
+          <li>Touchez une case pour l'ouvrir. La première est toujours sans danger, ainsi que ses voisines.</li>
+          <li>Un chiffre indique combien de mines se cachent dans les 8 cases autour de lui. Une case vide n'en a aucune autour&nbsp;: ses voisines s'ouvrent toutes seules.</li>
+          <li>Vous pensez avoir trouvé une mine&nbsp;? Posez un drapeau avec un clic droit, ou activez le «&nbsp;Mode drapeau&nbsp;» sur téléphone. Recommencez sur la même case pour le retirer.</li>
+          <li>Une case avec un drapeau ne peut pas être ouverte par erreur.</li>
+          <li>Si vous ouvrez une mine, la partie est perdue et toutes les mines de la grille s'affichent.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> 10 mines en Débutant, 40 en Intermédiaire, 99 en Expert. Le classement retient les meilleurs temps.</p>
+      </details>
       <div class="game-stage">
         <div class="mine-scroll">
           <div id="mine-board" class="mine-board"></div>
-          <div id="mine-overlay" class="game-overlay" style="display:none;">
-            <h3 id="mine-overlay-title">Boom&nbsp;!</h3>
-            <p id="mine-overlay-text"></p>
-            <button id="mine-replay-btn" class="btn">Rejouer</button>
-          </div>
+        </div>
+        <div id="mine-result" class="mine-result" role="status" hidden>
+          <h3 id="mine-result-title"></h3>
+          <p id="mine-result-text"></p>
+          <ul id="mine-legend" class="mine-legend">
+            <li><span class="mine-key is-boom"></span>Mine touchée</li>
+            <li><span class="mine-key is-mine"></span>Autres mines</li>
+            <li><span class="mine-key is-safe"></span>Mine bien signalée</li>
+            <li><span class="mine-key is-wrong"></span>Drapeau mal placé</li>
+          </ul>
         </div>
       </div>
       <div class="game-actions">
@@ -230,7 +269,19 @@
           <span class="chip"><span class="chip-label">Temps</span><strong id="memory-time">0:00</strong></span>
         </div>
       </div>
-      <p class="game-help">Retournez deux cartes à la fois et retrouvez toutes les paires : moins vous de coups, mieux c'est.</p>
+      <p class="game-help">Retournez deux cartes à la fois et retrouvez toutes les paires : moins vous jouez de coups, mieux c'est.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> retrouvez toutes les paires de cartes identiques en un minimum de coups.</p>
+        <ul>
+          <li>Retournez deux cartes. Si elles sont identiques, elles restent visibles.</li>
+          <li>Sinon, elles se cachent à nouveau&nbsp;: retenez leur place.</li>
+          <li>Deux cartes retournées comptent pour un coup.</li>
+          <li>Le chrono démarre à la première carte et s'arrête à la dernière paire.</li>
+          <li>Vous gagnez de 1 à 3 étoiles selon votre nombre de coups.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> 4, 6 ou 8 paires à retrouver.</p>
+      </details>
       <div class="game-stage">
         <div id="memory-grid" class="memory-grid"></div>
       </div>
@@ -271,6 +322,18 @@
         <span class="chip"><span class="chip-label">Victoires IA</span><strong id="c4-wins">0</strong></span>
       </div>
       <p class="game-help">Alignez 4 disques de votre couleur — horizontalement, verticalement ou en diagonale. Cliquez sur une colonne pour lâcher votre disque.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> alignez 4 disques de votre couleur avant votre adversaire.</p>
+        <ul>
+          <li>Chacun son tour, choisissez une colonne&nbsp;: votre disque tombe sur la case libre la plus basse.</li>
+          <li>L'alignement peut être horizontal, vertical ou en diagonale.</li>
+          <li>Pensez aussi à bloquer l'adversaire dès qu'il a 3 disques alignés.</li>
+          <li>Si la grille est pleine sans alignement, la manche est nulle.</li>
+          <li>Contre l'ordinateur, vous jouez les disques or et vous commencez. À 2 joueurs, Or commence, puis Rouge, sur le même écran.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> Facile, Moyen et Difficile règlent la force de l'ordinateur. Le classement compte vos victoires contre lui.</p>
+      </details>
       <div class="game-stage">
         <div id="c4-board" class="c4-board"></div>
         <div id="c4-overlay" class="game-overlay" style="display:none;">
@@ -308,6 +371,17 @@
         </div>
       </div>
       <p class="game-help">Regardez et retenez la suite allumée, puis reproduisez-la exactement — un pas de plus à chaque niveau.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> reproduisez la suite de couleurs la plus longue possible.</p>
+        <ul>
+          <li>Appuyez sur Démarrer et observez les touches qui s'allument, chacune avec son propre son.</li>
+          <li>Quand «&nbsp;À vous de reproduire&nbsp;!&nbsp;» s'affiche, touchez les mêmes couleurs dans le même ordre.</li>
+          <li>À chaque réussite, la suite se rejoue avec une couleur de plus.</li>
+          <li>À la première erreur, la partie s'arrête. Votre score est le niveau atteint.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> plus le niveau est difficile, plus la suite défile vite.</p>
+      </details>
       <div class="game-stage">
         <div class="simon-board">
           <button class="simon-pad" data-pad="0" style="--pad-color:#d4af37;" disabled></button>
@@ -346,6 +420,17 @@
         </div>
       </div>
       <p class="game-help">Devinez le mot du salon de barbier lettre par lettre. Vous avez le droit à 6 erreurs par mot&nbsp;!</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> devinez chaque mot du salon avant que le dessin du pendu ne soit complet.</p>
+        <ul>
+          <li>Lisez l'indice, puis proposez des lettres avec le clavier affiché ou celui de votre ordinateur.</li>
+          <li>Une bonne lettre s'affiche partout où elle se trouve dans le mot. Les accents ne comptent pas&nbsp;: E vaut aussi pour É ou È.</li>
+          <li>Une mauvaise lettre ajoute un trait au dessin. À la 6<sup>e</sup> erreur, le mot est perdu et la réponse s'affiche.</li>
+          <li>Les erreurs repartent à zéro à chaque nouveau mot. Votre score est le pourcentage de mots trouvés.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> 4 mots courts, 5 mots moyens ou 5 mots longs.</p>
+      </details>
       <div class="game-stage hangman-stage">
         <div class="hangman-figure" id="hangman-figure"></div>
         <div>
@@ -389,6 +474,17 @@
         </div>
       </div>
       <p class="game-help">Testez votre culture de barbier sur 34 questions : chaque question est illustrée et reliée au salon, et une explication s'affiche après votre réponse.</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> donnez le plus de bonnes réponses possible sur la coiffure et la barbe.</p>
+        <ul>
+          <li>Chaque question propose quatre réponses, dont une seule est juste.</li>
+          <li>Touchez votre réponse&nbsp;: elle est définitive. La bonne s'affiche en vert, avec une explication.</li>
+          <li>La série compte vos bonnes réponses d'affilée. Une erreur la remet à zéro.</li>
+          <li>Votre score final est le pourcentage de bonnes réponses.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> 6 ou 10 questions sans limite de temps, ou 12 questions avec 15 secondes chacune. Sans réponse à temps, la question est perdue.</p>
+      </details>
       <div id="quiz-question-block" class="quiz-question-block">
         <div class="quiz-meta">
           <span id="quiz-progress" class="quiz-progress">Question 1/8</span>
@@ -433,6 +529,18 @@
         </div>
       </div>
       <p class="game-help">Choisissez une illustration ci-dessous, puis remettez-la dans le bon ordre : cliquez sur une pièce adjacente à la case vide pour la faire glisser — jusqu'au défi 6×6 Expert&nbsp;!</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> remettez les pièces dans l'ordre pour reconstituer l'illustration.</p>
+        <ul>
+          <li>Choisissez une illustration&nbsp;: elle est découpée et mélangée, avec une case vide.</li>
+          <li>Touchez une pièce voisine de la case vide (au-dessus, en dessous, à gauche ou à droite) pour l'y faire glisser.</li>
+          <li>Chaque glissement compte pour un coup. Le chrono démarre au premier.</li>
+          <li>C'est gagné quand l'image est complète, avec la case vide en bas à droite.</li>
+          <li>«&nbsp;Mélanger&nbsp;» relance une partie. Toutes les grilles proposées ont une solution.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> de 3×3 à 6×6 pièces. Le classement retient les parties les plus courtes en coups.</p>
+      </details>
       <div id="puzzle-picker" class="puzzle-picker" aria-label="Choisir l'illustration du puzzle"></div>
       <div class="game-stage">
         <div id="puzzle-board" class="puzzle-board"></div>
@@ -466,6 +574,17 @@
         </div>
       </div>
       <p class="game-help">Un client s'exprime : comprenez sa demande et choisissez parmi les illustrations la coupe qu'il attend — une explication s'affiche ensuite. 16 demandes à tester&nbsp;!</p>
+      <details class="game-rules">
+        <summary>Règles du jeu</summary>
+        <p><strong>But&nbsp;:</strong> trouvez la coupe que chaque client a en tête.</p>
+        <ul>
+          <li>Lisez la demande du client, puis touchez l'illustration de la coupe qui lui correspond.</li>
+          <li>Une seule proposition est juste, et votre choix est définitif.</li>
+          <li>La bonne coupe s'affiche ensuite avec une explication.</li>
+          <li>16 clients se succèdent. Votre score est le pourcentage de clients satisfaits.</li>
+        </ul>
+        <p><strong>Niveaux&nbsp;:</strong> 3 ou 4 propositions sans limite de temps, ou 5 propositions avec 10 secondes par client.</p>
+      </details>
       <div id="haircut-block" class="haircut-block">
         <div class="quiz-meta">
           <span id="haircut-progress" class="quiz-progress">Client 1/8</span>
@@ -492,101 +611,6 @@
       <div class="leaderboard">
         <h4><i class="fa-solid fa-trophy"></i> Meilleurs scores (cet appareil)</h4>
         <div id="haircut-leaderboard"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- JEU 11 : MIME EXPRESS (À PLUSIEURS) -->
-  <div id="game-mime" class="game-panel">
-    <div class="game-shell">
-      <div class="game-top">
-        <div id="mime-level-select" class="level-selector">
-          <button class="level-btn active" data-level="2equipes">2 équipes</button>
-          <button class="level-btn" data-level="3equipes">3 équipes</button>
-          <button class="level-btn" data-level="4equipes">4 équipes</button>
-        </div>
-        <div class="stat-chips">
-          <span class="chip"><span class="chip-label">Tour</span><strong id="mime-turn">1/2</strong></span>
-          <span class="chip"><span class="chip-label">Équipe</span><strong id="mime-team">Équipe 1</strong></span>
-          <span class="chip"><span class="chip-label">Chrono</span><strong id="mime-time">45s</strong></span>
-        </div>
-      </div>
-      <p class="game-help">À plusieurs, ça rit plus fort ! Une équipe fait mimer le mot pendant 45&nbsp;s, l'autre devine : chaque devinette rapporte 1 point. Affichez le mot avec « Voir le mot » avant de lancer le chrono, puis alternez les équipes.</p>
-      <div id="mime-teams" class="mime-teams" aria-label="Scores des équipes"></div>
-      <div class="game-stage">
-        <div class="mime-card">
-          <span id="mime-category" class="mime-category"></span>
-          <p id="mime-word" class="mime-word is-hidden">· · · · ·</p>
-        </div>
-      </div>
-      <div class="game-actions">
-        <button id="mime-reveal-btn" class="btn btn-ghost"><i class="fa-solid fa-eye"></i> Voir le mot</button>
-        <button id="mime-start-btn" class="btn"><i class="fa-solid fa-stopwatch"></i> Lancer le chrono</button>
-        <button id="mime-guess-btn" class="btn" style="display:none;">Deviné&nbsp;! +1</button>
-        <button id="mime-pass-btn" class="btn btn-ghost" style="display:none;">Mot suivant</button>
-        <button id="mime-next-btn" class="btn" style="display:none;">Manche suivante</button>
-      </div>
-      <p id="mime-message" class="quiz-feedback"></p>
-      <div id="mime-result" class="quiz-result" style="display:none;">
-        <p id="mime-score-text"></p>
-        <button id="mime-restart-btn" class="btn">Rejouer</button>
-      </div>
-      <div id="mime-score-submit" class="score-submit" style="display:none;">
-        <input type="text" id="mime-name-input" maxlength="16" placeholder="Votre pseudo">
-        <button id="mime-save-score-btn" class="btn">Enregistrer le score</button>
-      </div>
-      <div class="leaderboard">
-        <h4><i class="fa-solid fa-trophy"></i> Meilleurs scores (cet appareil)</h4>
-        <div id="mime-leaderboard"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- JEU 12 : BLAGUES & ANECDOTES (À PLUSIEURS) -->
-  <div id="game-jokes" class="game-panel">
-    <div class="game-shell">
-      <div class="game-top">
-        <div id="jokes-level-select" class="level-selector">
-          <button class="level-btn active" data-level="facile">Blagues</button>
-          <button class="level-btn" data-level="moyen">Anecdotes</button>
-          <button class="level-btn" data-level="difficile">Mélange</button>
-        </div>
-        <div class="stat-chips">
-          <span class="chip"><span class="chip-label">Carte</span><strong id="jokes-progress">1/8</strong></span>
-          <span class="chip"><span class="chip-label">Points rire</span><strong id="jokes-score">0</strong></span>
-          <span class="chip"><span class="chip-label">Fous rires</span><strong id="jokes-laughs">0</strong></span>
-        </div>
-      </div>
-      <p class="game-help">La dose de rires de la salle d'attente : lisez la chute à voix haute, notez le rire de l'assemblée (petit, bon ou fou rire) et emportez les meilleures blagues et anecdotes à raconter au prochain fauteuil.</p>
-      <div class="game-stage">
-        <div class="joke-card">
-          <span id="joke-tag" class="joke-tag">Blague</span>
-          <p id="joke-setup" class="joke-setup"></p>
-          <p id="joke-punchline" class="joke-punchline" style="display:none;"></p>
-          <button id="jokes-reveal-btn" class="btn btn-ghost"><i class="fa-solid fa-mask"></i> Révéler la chute</button>
-          <div id="joke-rating" class="joke-rating" style="display:none;">
-            <span class="joke-rating-label">Ce rire vaut :</span>
-            <button class="joke-rate" data-points="1" type="button">🙂 Petit rire <strong>+1</strong></button>
-            <button class="joke-rate" data-points="3" type="button">😄 Bon rire <strong>+3</strong></button>
-            <button class="joke-rate" data-points="5" type="button">🤣 Fou rire <strong>+5</strong></button>
-          </div>
-        </div>
-      </div>
-      <div class="game-actions">
-        <button id="jokes-next-btn" class="btn" style="display:none;">Carte suivante</button>
-      </div>
-      <div id="jokes-result" class="quiz-result" style="display:none;">
-        <p id="jokes-score-text"></p>
-        <button id="jokes-restart-btn" class="btn">Recommencer</button>
-        <a class="btn btn-ghost" href="index.html#avis">Laisser un avis au salon</a>
-      </div>
-      <div id="jokes-score-submit" class="score-submit" style="display:none;">
-        <input type="text" id="jokes-name-input" maxlength="16" placeholder="Votre pseudo">
-        <button id="jokes-save-score-btn" class="btn">Enregistrer le score</button>
-      </div>
-      <div class="leaderboard">
-        <h4><i class="fa-solid fa-trophy"></i> Meilleurs scores (cet appareil)</h4>
-        <div id="jokes-leaderboard"></div>
       </div>
     </div>
   </div>
