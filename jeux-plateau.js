@@ -329,14 +329,14 @@ function jeuDePlateau(J) {
     },
     levels: { onChange: l => { niveau = l; wins = 0; nouvelle(); } },
     clicks: {
-      restartBtn: () => nouvelle(), replayBtn: () => (vue ? nouvelle() : ouvrir()), undoBtn: () => annuler(),
+      restartBtn: () => recommencer(), replayBtn: () => (vue ? recommencer() : ouvrir()), undoBtn: () => annuler(),
       vueBtn: () => { if (vue) { dessus = !dessus; vue.tourner(vue.vue.az, dessus ? 0.02 : pente()); libelleVue(); } },
       tournerBtn: () => { if (vue) vue.tourner(vue.vue.az + Math.PI, vue.vue.pol); }
     },
     onShow: () => ouvrir()
   });
   if (!game) return;
-  const { hote, tourEl, winsEl, dernierEl, direct, modeContainer, levelContainer, overlay, overlayTitle, overlayText, replayBtn, undoBtn, vueBtn, submitBlock, promo } = game.els;
+  const { hote, tourEl, winsEl, dernierEl, direct, modeContainer, levelContainer, overlay, overlayTitle, overlayText, replayBtn, restartBtn, undoBtn, vueBtn, submitBlock, promo } = game.els;
   const M = MOTEURS[J.moteur];
   const NOM = { 1: "Ivoire", "-1": "Ébène" };
 
@@ -357,6 +357,38 @@ function jeuDePlateau(J) {
   let curseur = -1;
 
   const chemin = c => c.chemin || [c.a];
+  const cleCoup = c => [c.de, ...chemin(c)].join("-") + (c.pr ? "=" + c.pr : "");
+  const adverse = () => mode === "enligne" && !distance.monTour();
+  let aPoser = false;  // des coups rejoués sans animation ne sont pas encore à l'écran
+  const distance = ENLIGNE.creer(J.id, J.defi, {
+    pret: () => !!vue && !occupe,
+    nouvelle: () => nouvelle(),
+    camp: premier => NOM[premier ? 1 : -1],
+    rejouer(cle) {
+      const c = M.coups(etat).find(x => cleCoup(x) === cle);
+      if (!c) return false;
+      M.jouer(etat, c);
+      const k = M.cle(etat);
+      vues[k] = (vues[k] || 0) + 1;
+      dernier = c;
+      aPoser = true;
+      return true;
+    },
+    jouer(cle) {
+      const c = M.coups(etat).find(x => cleCoup(x) === cle);
+      if (!c) return false;
+      if (aPoser) vue.poser(liste());
+      aPoser = false;
+      sel = null;
+      jouer(c);
+      return true;
+    },
+    maj() {
+      if (mode !== "enligne" || !vue || occupe) return;
+      if (fini) replayBtn.textContent = distance.libelle();
+      else tour();
+    }
+  });
   const suite = () => coups.filter(c => c.de === sel.de && sel.fait.every((s, i) => chemin(c)[i] === s));
   const liste = () => etat.b.map((x, s) => ({ x, s })).filter(o => o.x).map(({ x, s }) => ({ s, nom: J.modele(Math.abs(x)), camp: Math.sign(x) }));
 
@@ -382,6 +414,7 @@ function jeuDePlateau(J) {
         v.canvas.addEventListener("keydown", clavier);
         v.canvas.addEventListener("blur", () => { curseur = -1; reperes(); });
         nouvelle();
+        distance.avancer();
       })
       .catch(e => {
         console.error(e);
@@ -395,7 +428,7 @@ function jeuDePlateau(J) {
     const l = [];
     if (dernier) l.push(["dernier", dernier.de], ["dernier", dernier.a]);
     if (J.moteur === "echecs" && M.echec(etat)) l.push(["echec", etat.roi[etat.trait]]);
-    const aMoi = !occupe && !fini;
+    const aMoi = !occupe && !fini && !adverse();
     if (aMoi && sel) {
       const k = sel.fait.length;
       l.push(["choisi", k ? sel.fait[k - 1] : sel.de]);
@@ -412,14 +445,16 @@ function jeuDePlateau(J) {
 
   function tour() {
     coups = M.coups(etat);
-    const moi = mode === "ia" ? (etat.trait === 1 ? "À vous !" : "L'ordinateur réfléchit…") : `Au tour d'${NOM[etat.trait]}`;
-    const alerte = J.moteur === "echecs" ? (M.echec(etat) ? " Échec !" : "") : (coups.length && coups[0].pris.length && (mode !== "ia" || etat.trait === 1) ? " Prise obligatoire" : "");
+    const moi = mode === "enligne" ? distance.statut() : mode === "ia" ? (etat.trait === 1 ? "À vous !" : "L'ordinateur réfléchit…") : `Au tour d'${NOM[etat.trait]}`;
+    const alerte = J.moteur === "echecs" ? (M.echec(etat) ? " Échec !" : "") : (coups.length && coups[0].pris.length && (mode === "ia" ? etat.trait === 1 : !adverse()) ? " Prise obligatoire" : "");
     tourEl.textContent = moi + alerte;
     undoBtn.disabled = !passe.length || occupe;
     winsEl.textContent = wins;
     submitBlock.style.display = mode === "ia" && wins > 0 ? "flex" : "none";
     reperes();
   }
+
+  function recommencer() { if (mode === "enligne") distance.revanche(); else nouvelle(); }
 
   function nouvelle() {
     if (!vue) return;
@@ -432,7 +467,8 @@ function jeuDePlateau(J) {
     overlay.style.display = "none";
     promo.hidden = true;
     vue.poser(liste());
-    if (Math.cos(vue.vue.az) < 0.99) vue.tourner(0, vue.vue.pol);
+    const az = mode === "enligne" && !distance.premier() ? Math.PI : 0;
+    if (Math.cos(vue.vue.az - az) < 0.99) vue.tourner(az, vue.vue.pol);
     tour();
   }
 
@@ -481,7 +517,14 @@ function jeuDePlateau(J) {
     if (n !== partie) return;
 
     const f = M.fin(etat, vues);
-    if (f) { terminer(f); return; }
+    if (f) terminer(f);
+    if (mode === "enligne") {
+      occupe = false;
+      if (!f) tour();
+      distance.avancer(); // un état a pu arriver pendant l'animation
+      return;
+    }
+    if (f) return;
     if (mode === "2joueurs") {
       await vue.tourner(etat.trait === 1 ? 0 : Math.PI, vue.vue.pol);
       if (n !== partie) return;
@@ -506,6 +549,11 @@ function jeuDePlateau(J) {
     const texte = f.motif + ".";
     if (!f.gagnant) { SFX.lose(); message("Partie nulle", texte); }
     else if (mode === "2joueurs") { SFX.win(); message(`${NOM[f.gagnant]} gagne !`, texte); }
+    else if (mode === "enligne") {
+      const gagne = (f.gagnant === 1) === distance.premier();
+      if (gagne) SFX.win(); else SFX.lose();
+      message(gagne ? "Bravo, vous avez gagné !" : "Votre adversaire gagne", texte);
+    }
     else if (f.gagnant === 1) {
       wins++;
       winsEl.textContent = wins;
@@ -527,14 +575,19 @@ function jeuDePlateau(J) {
       b.type = "button";
       const [img, nom] = J.promotion[c.pr];
       b.innerHTML = `<img src="image/jeux/p-${img}.webp" alt="" width="60" height="80"><span>${nom}</span>`;
-      b.addEventListener("click", () => { promo.hidden = true; if (n === partie && !occupe) jouer(c); });
+      b.addEventListener("click", () => { promo.hidden = true; if (n === partie && !occupe) jouerIci(c); });
       zone.appendChild(b);
     });
     zone.firstChild.focus();
   }
 
+  function jouerIci(c) {
+    if (mode === "enligne") distance.coup(cleCoup(c));
+    jouer(c);
+  }
+
   function clic(cases) {
-    if (occupe || fini || !etat || !promo.hidden) return;
+    if (occupe || fini || !etat || !promo.hidden || adverse()) return;
     if (sel) {
       const k = sel.fait.length;
       const l = suite();
@@ -544,7 +597,7 @@ function jeuDePlateau(J) {
         const fin = ok.length ? ok : l.filter(c => c.a === s);
         if (!fin.length) continue;
         if (fin[0].pr) { choisirPromotion(fin); return; }
-        if (fin.length === 1 || !ok.length || chemin(fin[0]).length === k + 1) { jouer(fin[0]); return; }
+        if (fin.length === 1 || !ok.length || chemin(fin[0]).length === k + 1) { jouerIci(fin[0]); return; }
         const de = k ? sel.fait[k - 1] : sel.de;
         const enCours = sel;
         const n = partie;
@@ -554,6 +607,7 @@ function jeuDePlateau(J) {
           occupe = false;
           enCours.fait.push(s);
           reperes();
+          if (mode === "enligne") distance.avancer();
         });
         SFX.flip();
         return;
@@ -591,7 +645,11 @@ function jeuDePlateau(J) {
       mode = btn.dataset.mode;
       wins = 0;
       levelContainer.style.display = mode === "ia" ? "" : "none";
+      undoBtn.style.display = mode === "enligne" ? "none" : "";
+      restartBtn.textContent = mode === "enligne" ? "Recommencer à deux" : "Nouvelle partie";
+      distance.sortir();
       nouvelle();
+      if (mode === "enligne") distance.entrer();
     });
   });
 }
@@ -600,7 +658,7 @@ const nomCaseEchecs = s => "abcdefgh"[s & 7] + ((s >> 4) + 1);
 const nomCaseDames = s => { const [r, c] = [Math.floor(s / 10), s % 10]; return (r + c) % 2 ? "case claire" : String((9 - r) * 5 + Math.floor(c / 2) + 1); };
 
 jeuDePlateau({
-  id: "chess", moteur: "echecs", titre: "d'échecs", n: 8, haut: 1.4, coordonnees: true,
+  id: "chess", moteur: "echecs", defi: "Je te défie aux échecs !", titre: "d'échecs", n: 8, haut: 1.4, coordonnees: true,
   rc: s => [s >> 4, s & 7], sq: (r, c) => r * 16 + c,
   modele: x => " PNBRQK"[x],
   nomPiece: x => ["", "pion", "cavalier", "fou", "tour", "dame", "roi"][x],
@@ -611,7 +669,7 @@ jeuDePlateau({
 });
 
 jeuDePlateau({
-  id: "dames", moteur: "dames", titre: "de dames", n: 10, haut: 0.35, coordonnees: false,
+  id: "dames", moteur: "dames", defi: "Je te défie aux dames !", titre: "de dames", n: 10, haut: 0.35, coordonnees: false,
   rc: s => [Math.floor(s / 10), s % 10], sq: (r, c) => r * 10 + c,
   modele: x => (x === 2 ? "d" : "m"),
   nomPiece: x => (x === 2 ? "dame" : "pion"),

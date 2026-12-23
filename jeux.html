@@ -358,6 +358,7 @@
         <div id="c4-mode-select" class="level-selector">
           <button class="level-btn active" data-mode="ia">Contre l'ordinateur</button>
           <button class="level-btn" data-mode="2joueurs">2 joueurs</button>
+          <button class="level-btn" data-mode="enligne">À distance</button>
         </div>
         <div id="c4-level-select" class="level-selector">
           <button class="level-btn" data-level="facile">Facile</button>
@@ -379,6 +380,7 @@
           <li>Pensez aussi à bloquer l'adversaire dès qu'il a 3 disques alignés.</li>
           <li>Si la grille est pleine sans alignement, la manche est nulle.</li>
           <li>Contre l'ordinateur, vous jouez les disques or et vous commencez. À 2 joueurs, Or commence, puis Rouge, sur le même écran.</li>
+          <li><strong>À distance&nbsp;:</strong> créez une partie et envoyez le lien à votre adversaire. Chacun joue sur son téléphone. Qui a créé la partie commence, puis on alterne à chaque revanche.</li>
         </ul>
         <p><strong>Niveaux&nbsp;:</strong> Facile, Moyen et Difficile règlent la force de l'ordinateur. Le classement compte vos victoires contre lui.</p>
       </details>
@@ -670,6 +672,7 @@
         <div id="chess-mode-select" class="level-selector">
           <button class="level-btn active" data-mode="ia">Contre l'ordinateur</button>
           <button class="level-btn" data-mode="2joueurs">2 joueurs</button>
+          <button class="level-btn" data-mode="enligne">À distance</button>
         </div>
         <div id="chess-level-select" class="level-selector">
           <button class="level-btn" data-level="facile">Facile</button>
@@ -704,6 +707,7 @@
           <li>La partie est nulle en cas de pat (aucun coup possible sans être en échec), de position répétée trois fois, de 50 coups chacun sans prise ni pion joué, ou s'il ne reste pas assez de pièces pour mater.</li>
         </ul>
         <p><strong>Niveaux&nbsp;:</strong> Facile, Moyen et Difficile règlent la force de l'ordinateur. Contre lui, vous jouez Ivoire. Le classement compte vos victoires.</p>
+        <p><strong>À distance&nbsp;:</strong> créez une partie et envoyez le lien à votre adversaire. Chacun joue sur son téléphone, à son rythme. Qui a créé la partie joue Ivoire, puis on alterne à chaque revanche.</p>
       </details>
       <div class="game-stage">
         <div id="chess-board" class="board3d">
@@ -744,6 +748,7 @@
         <div id="dames-mode-select" class="level-selector">
           <button class="level-btn active" data-mode="ia">Contre l'ordinateur</button>
           <button class="level-btn" data-mode="2joueurs">2 joueurs</button>
+          <button class="level-btn" data-mode="enligne">À distance</button>
         </div>
         <div id="dames-level-select" class="level-selector">
           <button class="level-btn" data-level="facile">Facile</button>
@@ -774,6 +779,7 @@
           <li>La partie est nulle si la même position revient trois fois, ou après 25 coups chacun joués avec des dames, sans prise.</li>
         </ul>
         <p><strong>Niveaux&nbsp;:</strong> Facile, Moyen et Difficile règlent la force de l'ordinateur. Contre lui, vous jouez Ivoire. Le classement compte vos victoires.</p>
+        <p><strong>À distance&nbsp;:</strong> créez une partie et envoyez le lien à votre adversaire. Chacun joue sur son téléphone, à son rythme. Qui a créé la partie joue Ivoire, puis on alterne à chaque revanche.</p>
       </details>
       <div class="game-stage">
         <div id="dames-board" class="board3d">
@@ -818,6 +824,7 @@
 <script src="script.js"></script>
 <script src="games.js"></script>
 <script src="jeux-moteurs.js"></script>
+<script src="jeux-enligne.js"></script>
 <script src="jeux-plateau.js"></script>
 </body>
 </html>

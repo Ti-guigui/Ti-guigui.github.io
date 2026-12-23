@@ -2156,3 +2156,49 @@ body.game-open .games {
 }
 
 #c4-overlay p { color: var(--text); }
+
+/* --- Partie à distance --- */
+.enligne {
+  width: 100%;
+  max-width: 560px;
+  padding: 14px 16px;
+  text-align: center;
+  background: var(--gold-12);
+  border: 1px solid var(--gold-45);
+  border-radius: 12px;
+}
+
+.enligne[hidden] { display: none; }
+
+.enligne p {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.enligne-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.enligne-actions .btn {
+  margin: 0;
+  padding: 10px 20px;
+  font-size: 0.88rem;
+}
+
+.enligne-lien {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--gold-45);
+  background: var(--card-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}

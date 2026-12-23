@@ -1,0 +1,16 @@
+name = "starbarbershop-jeux"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Pages autorisées à utiliser ce serveur.
+ALLOWED_ORIGINS = "https://www.starbarbershop.fr,https://starbarbershop.fr,https://ti-guigui.github.io"
+
+# Une « salle » par partie (Durable Object avec stockage SQLite, inclus dans l'offre gratuite).
+[[durable_objects.bindings]]
+name = "SALLES"
+class_name = "Salle"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salle"]

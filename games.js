@@ -1586,8 +1586,8 @@ function initGame(config) {
     },
     levels: { onChange: lvl => { aiLevel = lvl; newGame(); } },
     clicks: {
-      restartBtn: () => newGame(),
-      replayBtn: () => newGame()
+      restartBtn: () => recommencer(),
+      replayBtn: () => recommencer()
     }
   });
   if (!game) return;
@@ -1607,6 +1607,27 @@ function initGame(config) {
   let over = true;
   let wins = 0;
   let colNodes = [];
+
+  const jouable = c => !over && Number.isInteger(c) && c >= 0 && c < COLS && mat[0][c] === 0;
+  const rejouer = c => jouable(+c) && applyMove(+c, current);
+  // Créé au chargement de jeux-enligne.js, qui vient après ce fichier
+  let distance = null;
+  window.addEventListener("DOMContentLoaded", () => {
+    distance = ENLIGNE.creer("connect4", "Je te défie au puissance 4 !", {
+      pret: () => true,
+      nouvelle: () => newGame(),
+      camp: premier => (premier ? "Or" : "Rouge"),
+      rejouer,
+      jouer: rejouer,
+      maj() {
+        if (mode !== "enligne") return;
+        if (over) { setStatus("Terminée"); replayBtn.textContent = distance.libelle(); }
+        else setStatus(distance.statut());
+      }
+    });
+  });
+
+  function recommencer() { if (mode === "enligne") distance.revanche(); else newGame(); }
 
   function dropRow(m, c) {
     for (let r = ROWS - 1; r >= 0; r--) if (m[r][c] === 0) return r;
@@ -1761,6 +1782,11 @@ function initGame(config) {
       SFX.lose();
       overlayTitle.textContent = "L'ordinateur gagne";
       overlayText.textContent = "Reprenez-vous et rejouez la manche !";
+    } else if (mode === "enligne") {
+      const gagne = (winResult.player === 1) === distance.premier();
+      if (gagne) SFX.win(); else SFX.lose();
+      overlayTitle.textContent = gagne ? "Bravo, vous avez gagné !" : "Votre adversaire gagne";
+      overlayText.textContent = "Quelle belle partie.";
     } else {
       SFX.win();
       overlayTitle.textContent = `${winResult.player === 1 ? "Or" : "Rouge"} remporte la manche !`;
@@ -1796,6 +1822,8 @@ function initGame(config) {
         setStatus("À vous !");
         colNodes.forEach(cn => { cn.disabled = false; });
       }
+    } else if (mode === "enligne") {
+      setStatus(distance.statut());
     } else {
       setStatus(`Au tour de ${current === 1 ? "Or" : "Rouge"}`);
     }
@@ -1822,12 +1850,16 @@ function initGame(config) {
       }
       col.addEventListener("click", () => {
         if (over || (mode === "ia" && current === 2)) return;
+        if (mode === "enligne") {
+          if (!distance.monTour() || !jouable(c)) return;
+          distance.coup(String(c));
+        }
         applyMove(c, current);
       });
       boardEl.appendChild(col);
       colNodes.push(col);
     }
-    setStatus(mode === "ia" ? "À vous !" : "Au tour d'Or");
+    setStatus(mode === "ia" ? "À vous !" : mode === "enligne" ? distance.statut() : "Au tour d'Or");
     updateWins();
   }
 
@@ -1840,7 +1872,11 @@ function initGame(config) {
         mode = btn.dataset.mode;
         wins = 0;
         if (levelContainer) levelContainer.style.display = mode === "ia" ? "flex" : "none";
+        replayBtn.textContent = "Nouvelle manche";
+        restartBtn.textContent = mode === "enligne" ? "Recommencer à deux" : "Nouvelle manche";
+        distance.sortir();
         newGame();
+        if (mode === "enligne") distance.entrer();
       });
     });
   }
