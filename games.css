@@ -1,6 +1,6 @@
 /* =========================================================
    PAGE JEUX — styles dédiés (thème noir & or)
-   Composants partagés + 12 mini-jeux
+   Composants partagés + 10 mini-jeux
    ========================================================= */
 
 /* --- Jetons de design (secours) ---
@@ -157,6 +157,41 @@
   font-size: 0.85rem;
   line-height: 1.6;
 }
+
+/* --- Règles du jeu (repliables) --- */
+.game-rules {
+  width: 100%;
+  max-width: 560px;
+  background: var(--card-2);
+  border: 1px solid var(--gold-25);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.game-rules summary {
+  padding: 11px 16px;
+  color: var(--gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-rules summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.game-rules p { padding: 0 16px 12px; }
+
+.game-rules ul {
+  margin: 0;
+  padding: 0 16px 12px 34px;
+}
+
+.game-rules li + li { margin-top: 6px; }
 
 .game-stage {
   position: relative;
@@ -615,8 +650,6 @@
   position: relative;
   width: 100%;
   overflow-x: auto;
-  display: flex;
-  justify-content: center;
   padding-bottom: 6px;
 }
 
@@ -628,6 +661,7 @@
   border-radius: 12px;
   padding: 10px;
   width: max-content;
+  margin-inline: auto;
 }
 
 .mine-cell {
@@ -675,8 +709,83 @@
 }
 
 .mine-cell.is-boom {
-  background: #c84646;
+  background: #e23b3b;
+  border-color: #ffd9d9;
   animation: boom 0.3s ease;
+}
+
+.mine-cell.is-safe {
+  background: rgba(60, 160, 90, 0.35);
+  border-color: #3ca05a;
+}
+
+/* Drapeau posé sur une case sans mine : barré en fin de partie */
+.mine-cell.is-wrong {
+  background:
+    linear-gradient(45deg, transparent 46%, #e08a8a 46% 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, #e08a8a 46% 54%, transparent 54%),
+    var(--card-2);
+}
+
+.mine-board.is-over .mine-cell { cursor: default; }
+.mine-board.is-over .mine-cell:hover { transform: none; }
+
+.mine-result {
+  width: 100%;
+  margin-top: 14px;
+  text-align: center;
+  scroll-margin-bottom: 16px;
+}
+
+.mine-result h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem;
+  color: var(--gold);
+}
+
+.mine-result p {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.mine-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.mine-legend[hidden] { display: none; }
+
+.mine-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mine-key {
+  width: 16px;
+  height: 16px;
+  border: 1px solid;
+  border-radius: 4px;
+}
+
+.mine-key.is-boom { background: #e23b3b; border-color: #ffd9d9; }
+.mine-key.is-mine { background: rgba(200, 70, 70, 0.35); border-color: #c84646; }
+.mine-key.is-safe { background: rgba(60, 160, 90, 0.35); border-color: #3ca05a; }
+.mine-key.is-wrong {
+  border-color: var(--line);
+  background:
+    linear-gradient(45deg, transparent 44%, #e08a8a 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, #e08a8a 44% 56%, transparent 56%),
+    var(--card-2);
 }
 
 @keyframes boom {
@@ -1707,183 +1816,7 @@
   font-weight: 600;
 }
 
-/* --- Mime Express : plateau des équipes --- */
-.mime-teams {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-}
-
-.mime-team-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--card-2);
-  border: 1px solid var(--line);
-  border-radius: 50px;
-  padding: 8px 16px;
-  transition: all 0.25s ease;
-}
-
-.mime-team-card.active {
-  border-color: var(--gold);
-  background: var(--gold-12);
-  box-shadow: 0 6px 18px rgba(212, 175, 55, 0.2);
-}
-
-.mime-team-name {
-  color: var(--text);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.mime-team-card.active .mime-team-name {
-  color: var(--gold);
-}
-
-.mime-team-score {
-  color: var(--gold);
-  font-size: 1.05rem;
-  font-weight: 700;
-  min-width: 22px;
-  text-align: center;
-}
-
-.mime-card {
-  width: 100%;
-  max-width: 520px;
-  min-height: 170px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  text-align: center;
-  padding: 26px 22px;
-  background: linear-gradient(160deg, var(--card-2), #121214);
-  border: 1px solid var(--gold-25);
-  border-radius: var(--radius);
-}
-
-.mime-category {
-  color: var(--gold);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  background: var(--gold-12);
-  border: 1px solid var(--gold-25);
-  border-radius: 50px;
-  padding: 5px 14px;
-}
-
-.mime-word {
-  margin: 0;
-  font-family: 'Playfair Display', serif;
-  font-size: clamp(1.25rem, 4vw, 1.9rem);
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.35;
-}
-
-.mime-word.is-hidden {
-  color: var(--muted);
-  letter-spacing: 7px;
-}
-
-/* --- Blagues & Anecdotes : carte de jeu --- */
-.joke-card {
-  width: 100%;
-  max-width: 560px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-  text-align: center;
-  padding: 26px 24px;
-  background: linear-gradient(160deg, var(--card-2), #121214);
-  border: 1px solid var(--gold-25);
-  border-radius: var(--radius);
-}
-
-.joke-tag {
-  color: #100d02;
-  background: linear-gradient(135deg, var(--gold), #b8912b);
-  border-radius: 50px;
-  padding: 4px 14px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-}
-
-.joke-setup {
-  margin: 0;
-  color: var(--text);
-  font-size: 1.02rem;
-  line-height: 1.65;
-}
-
-.joke-punchline {
-  margin: 0;
-  width: 100%;
-  padding: 14px 16px;
-  background: var(--gold-12);
-  border: 1px dashed var(--gold-45);
-  border-radius: 12px;
-  color: var(--gold-bright);
-  font-size: 0.98rem;
-  line-height: 1.6;
-  animation: joke-in 0.35s ease;
-}
-
-@keyframes joke-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.joke-rating {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  width: 100%;
-}
-
-.joke-rating-label {
-  width: 100%;
-  color: var(--muted);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-}
-
-.joke-rate {
-  background: var(--card);
-  color: var(--text);
-  border: 1px solid var(--gold-25);
-  border-radius: 50px;
-  padding: 9px 16px;
-  font-family: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.joke-rate strong {
-  color: var(--gold);
-  margin-left: 5px;
-}
-
-.joke-rate:hover {
-  background: var(--gold-12);
-  border-color: var(--gold);
-  transform: translateY(-2px);
-}
-
-/* --- Adaptations mobiles (retour, filtres, jeux à plusieurs) --- */
+/* --- Adaptations mobiles (retour, filtres) --- */
 @media (max-width: 600px) {
   .games-back {
     margin-bottom: 14px;
@@ -1894,20 +1827,6 @@
   .mode-btn {
     padding: 7px 14px;
     font-size: 0.75rem;
-  }
-
-  .mime-team-card {
-    padding: 7px 13px;
-  }
-
-  .mime-card,
-  .joke-card {
-    padding: 22px 16px;
-  }
-
-  .joke-rate {
-    font-size: 0.8rem;
-    padding: 8px 13px;
   }
 }
 
