@@ -32,12 +32,29 @@
   const frNumber = (n) => String(n).replace(".", ",");
   const EN_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+  // Cadrage d'une photo, réglé dans l'espace admin : { x, y, zoom }.
+  // x et y (0 à 100) : partie de la photo à garder visible, 50/50 = centre ; zoom : 1 à 3.
+  // La photo d'origine n'est pas modifiée : style.css lit --cadre et --zoom.
+  const clamp = (v, min, max, def) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def);
+  const framing = (f) => ({
+    x: clamp(f && f.x, 0, 100, 50),
+    y: clamp(f && f.y, 0, 100, 50),
+    zoom: clamp(f && f.zoom, 1, 3, 1),
+  });
+  const framingStyle = (f) => {
+    const { x, y, zoom } = framing(f);
+    return x === 50 && y === 50 && zoom === 1 ? "" : `--cadre:${x}% ${y}%;--zoom:${zoom}`;
+  };
+
   // Toujours un <picture> (la mise en page de la galerie en dépend) ; la source WebP
   // n'est ajoutée que si la photo en a une (champ « webp » : chemin ou srcset).
-  const pictureHtml = (src, alt, webp) =>
-    "<picture>" +
-    (webp ? `<source type="image/webp" srcset="${esc(webp)}"${/\s\d+w/.test(webp) ? ' sizes="(max-width: 760px) 100vw, 510px"' : ""}>` : "") +
-    `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async"></picture>`;
+  const pictureHtml = (src, alt, webp, cadrage) => {
+    const { zoom } = framing(cadrage);
+    const style = framingStyle(cadrage);
+    return "<picture>" +
+      (webp ? `<source type="image/webp" srcset="${esc(webp)}"${/\s\d+w/.test(webp) ? ` sizes="(max-width: 760px) ${Math.round(100 * zoom)}vw, ${Math.round(510 * zoom)}px"` : ""}>` : "") +
+      `<img src="${esc(src)}" alt="${esc(alt)}"${style ? ` style="${style}"` : ""} loading="lazy" decoding="async"></picture>`;
+  };
 
   const renderers = {
     horaires: (c) =>
@@ -60,7 +77,7 @@
         const tags = (m.specialites || []).filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
         const alt = `${m.nom}, ${String(m.role || "barbier").toLowerCase()} chez ${c.salon.nom}`;
         return `<div class="member">` +
-          (m.photo ? `<div class="member-photo">${pictureHtml(m.photo, alt, m.webp)}</div>` : "") +
+          (m.photo ? `<div class="member-photo">${pictureHtml(m.photo, alt, m.webp, m.cadrage)}</div>` : "") +
           `<div class="member-info"><h3>${esc(m.nom)}</h3><p class="member-role">${esc(m.role)}</p>` +
           (m.description ? `<p>${esc(m.description)}</p>` : "") +
           (tags ? `<div class="member-tags">${tags}</div>` : "") +
@@ -73,13 +90,13 @@
         return '<figure class="realisation realisation-vide" aria-hidden="true"><span><i class="fa-solid fa-scissors"></i>Photo à venir</span></figure>'.repeat(6);
       }
       return photos.map((r) =>
-        `<figure class="realisation">${pictureHtml(r.photo, r.alt || r.legende || `Coupe réalisée chez ${c.salon.nom}`, r.webp)}` +
+        `<figure class="realisation">${pictureHtml(r.photo, r.alt || r.legende || `Coupe réalisée chez ${c.salon.nom}`, r.webp, r.cadrage)}` +
         (r.legende ? `<figcaption>${esc(r.legende)}</figcaption>` : "") + `</figure>`
       ).join("");
     },
 
     photosSalon: (c) =>
-      c.photosSalon.filter((p) => p.photo).map((p) => pictureHtml(p.photo, p.alt || `Le salon ${c.salon.nom}`, p.webp)).join(""),
+      c.photosSalon.filter((p) => p.photo).map((p) => pictureHtml(p.photo, p.alt || `Le salon ${c.salon.nom}`, p.webp, p.cadrage)).join(""),
   };
 
   function computed(c) {
