@@ -232,6 +232,41 @@ input[type="time"] { width: auto; color-scheme: dark; }
 }
 .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
 
+/* --- Ajuster une photo --- */
+.crop {
+  margin: auto;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+}
+.crop::backdrop { background: rgba(0, 0, 0, 0.75); }
+.crop h2 { font-size: 1.2rem; }
+.crop-views { display: grid; gap: 14px; margin: 16px 0; }
+.crop-view { display: grid; gap: 6px; justify-items: center; color: var(--muted); font-size: 0.82rem; }
+.crop-frame {
+  /* Même forme que sur le site, sans dépasser 30 % de l'écran en hauteur */
+  width: min(100%, calc(30vh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-deep);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.crop-frame:active { cursor: grabbing; }
+.crop-frame img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; }
+.crop-zoom input { flex: 1; min-width: 0; height: 36px; accent-color: var(--gold); }
+.crop-zoom .icon-btn { flex-shrink: 0; }
+.crop-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.crop-actions .btn:first-child { margin-right: auto; }
+
 /* --- Horaires --- */
 .days { display: grid; gap: 8px; }
 .day-row {

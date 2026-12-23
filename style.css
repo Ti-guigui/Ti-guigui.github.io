@@ -229,7 +229,8 @@ nav a.nav-cta:hover {
 
 nav a:focus-visible,
 .btn:focus-visible,
-.gallery img:focus-visible,
+.gallery-salon > picture:has(img:focus-visible),
+.realisation:has(img:focus-visible),
 .burger:focus-visible,
 .contact-card:focus-visible {
   outline: 2px solid var(--gold);
@@ -847,11 +848,14 @@ section.visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: var(--cadre, 50% 50%);
+  transform: scale(var(--zoom, 1));
+  transform-origin: var(--cadre, 50% 50%);
   transition: transform 0.5s ease;
 }
 
 .member:hover .member-photo img {
-  transform: scale(1.05);
+  transform: scale(calc(var(--zoom, 1) * 1.05));
 }
 
 .member-info {
@@ -922,17 +926,31 @@ picture > source {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 14px;
+  object-position: var(--cadre, 50% 50%);
+  transform: scale(var(--zoom, 1));
+  transform-origin: var(--cadre, 50% 50%);
   cursor: zoom-in;
+  transition: transform 0.4s ease;
+}
+
+/* Cadre de chaque photo du salon : la photo zoomée ne déborde pas */
+.gallery-salon > picture {
+  display: block;
+  overflow: hidden;
+  border-radius: 14px;
   border: 1px solid var(--line);
   transition: transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
 }
 
-.gallery-salon > :first-child img {
+.gallery-salon > :first-child {
   grid-row: span 2;
 }
 
-.gallery img:hover {
+.realisation img:hover {
+  transform: scale(calc(var(--zoom, 1) * 1.02));
+}
+
+.gallery-salon > picture:hover {
   transform: scale(1.02);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   border-color: var(--gold-45);
@@ -951,7 +969,7 @@ picture > source {
 }
 
 /* Avec 4 photos du salon, la dernière prend toute la largeur pour éviter un trou */
-.gallery-salon > :nth-child(4):last-child img {
+.gallery-salon > :nth-child(4):last-child {
   grid-column: span 2;
 }
 
@@ -987,8 +1005,6 @@ picture > source {
 .realisation img {
   position: absolute;
   inset: 0;
-  border: none;
-  border-radius: 0;
 }
 
 .realisation figcaption {
@@ -1782,7 +1798,7 @@ form button:hover {
     grid-auto-rows: auto;
   }
 
-  .gallery-salon > :first-child img {
+  .gallery-salon > :first-child {
     grid-row: span 2;
   }
 
@@ -1873,11 +1889,11 @@ form button:hover {
     gap: 10px;
   }
 
-  .gallery-salon > :first-child img {
+  .gallery-salon > :first-child {
     grid-row: auto;
   }
 
-  .gallery-salon > :nth-child(4):last-child img {
+  .gallery-salon > :nth-child(4):last-child {
     grid-column: auto;
   }
 
@@ -1986,6 +2002,7 @@ form button:hover {
   .contact-card,
   .member,
   .infos-box,
+  .gallery-salon > picture,
   .gallery img {
     transition: none;
   }

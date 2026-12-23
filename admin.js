@@ -400,10 +400,128 @@
 
   const imgSrc = (path) => state.localImages[path] || path;
 
-  // Bloc « photo » : aperçu + bouton pour changer
-  function photoField(obj, key, hint, label) {
-    const preview = h("div", { class: "photo-preview" },
-      obj[key] ? h("img", { src: imgSrc(obj[key]), alt: "" }) : h("span", {}, icon("fa-image"), " Aucune photo"));
+  // ---------- Cadrage des photos ----------
+  // Réglage enregistré avec la photo : cadrage = { x, y, zoom } (voir content.js).
+  // Le fichier n'est pas modifié : on peut toujours revenir à la photo entière.
+  const ZOOM_MAX = 3;
+  const limit = (v, min, max) => Math.min(max, Math.max(min, v));
+  const readFraming = (c) => Object.assign({ x: 50, y: 50, zoom: 1 }, c);
+  function showFraming(img, c) {
+    const { x, y, zoom } = readFraming(c);
+    img.style.objectPosition = img.style.transformOrigin = `${x}% ${y}%`;
+    img.style.transform = `scale(${zoom})`;
+  }
+
+  // Formes affichées sur le site (largeur / hauteur), pour cadrer sur le vrai résultat
+  const SHAPES = {
+    equipe: () => [["Sur le site", 4 / 4.4]],
+    realisation: () => [["Sur le site", 4 / 5]],
+    salon: (p) => {
+      const shown = state.content.photosSalon.filter((x) => x.photo);
+      const i = shown.indexOf(p);
+      const desktop = i === 0 ? 503 / 494 : i === 3 && shown.length === 4 ? 1020 / 240 : 503 / 240;
+      return [["Sur ordinateur", desktop], ["Sur téléphone", 354 / 230]];
+    },
+  };
+
+  function openFraming(obj, key, shapes) {
+    const c = readFraming(obj.cadrage);
+    const frames = [];
+
+    const slider = h("input", { type: "range", id: "crop-zoom", min: 1, max: ZOOM_MAX, step: 0.01 });
+    const update = () => {
+      frames.forEach(({ img }) => showFraming(img, c));
+      slider.value = c.zoom;
+      slider.setAttribute("aria-valuetext", `${Math.round(c.zoom * 100)} %`);
+    };
+    const setZoom = (z) => { c.zoom = limit(z, 1, ZOOM_MAX); update(); };
+    slider.addEventListener("input", () => setZoom(Number(slider.value)));
+
+    // Déplace la photo de dx, dy pixels dans un cadre
+    function move({ box, img }, dx, dy) {
+      if (!img.naturalWidth) return;
+      const w = box.clientWidth, hgt = box.clientHeight;
+      const scale = Math.max(w / img.naturalWidth, hgt / img.naturalHeight) * c.zoom;
+      const extraX = img.naturalWidth * scale - w;
+      const extraY = img.naturalHeight * scale - hgt;
+      if (extraX > 1) c.x = limit(c.x - (dx / extraX) * 100, 0, 100);
+      if (extraY > 1) c.y = limit(c.y - (dy / extraY) * 100, 0, 100);
+      update();
+    }
+
+    function makeFrame([label, ratio]) {
+      const img = h("img", { src: imgSrc(obj[key]), alt: "", draggable: "false" });
+      const box = h("div", {
+        class: "crop-frame", tabindex: "0", role: "group", style: `--ratio:${ratio}`,
+        "aria-label": `${label} : déplacez la photo avec les flèches du clavier`,
+      }, img);
+      const frame = { box, img };
+      const fingers = new Map();
+      const spread = () => {
+        const [a, b] = [...fingers.values()];
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      };
+      box.addEventListener("pointerdown", (e) => {
+        if (e.button) return;
+        box.setPointerCapture(e.pointerId);
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      });
+      box.addEventListener("pointermove", (e) => {
+        const last = fingers.get(e.pointerId);
+        if (!last) return;
+        const before = fingers.size === 2 ? spread() : 0;
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size === 1) move(frame, e.clientX - last.x, e.clientY - last.y);
+        else if (before) setZoom(c.zoom * (spread() / before));
+      });
+      ["pointerup", "pointercancel"].forEach((t) => box.addEventListener(t, (e) => fingers.delete(e.pointerId)));
+      box.addEventListener("keydown", (e) => {
+        const step = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        move(frame, ...step);
+      });
+      frames.push(frame);
+      return h("div", { class: "crop-view" }, h("span", { class: "label" }, label), box);
+    }
+
+    const zoomBtn = (name, label, delta) =>
+      h("button", { type: "button", class: "icon-btn", "aria-label": label, title: label, onclick: () => setZoom(c.zoom + delta) }, icon(name));
+    const dialog = h("dialog", { class: "crop", "aria-labelledby": "crop-title" },
+      h("h2", { id: "crop-title" }, "Ajuster la photo"),
+      h("p", { class: "muted" }, "Faites glisser la photo pour la placer, puis réglez le zoom."),
+      h("div", { class: "crop-views" }, shapes.map(makeFrame)),
+      h("div", { class: "crop-zoom" },
+        h("label", { for: "crop-zoom" }, "Zoom"),
+        zoomBtn("fa-minus", "Réduire", -0.1), slider, zoomBtn("fa-plus", "Agrandir", 0.1)),
+      h("div", { class: "crop-actions" },
+        h("button", { type: "button", class: "btn btn-small btn-ghost", onclick: () => { Object.assign(c, readFraming()); update(); } },
+          icon("fa-rotate-left"), " Réinitialiser"),
+        h("button", { type: "button", class: "btn btn-small btn-ghost", onclick: () => dialog.close() }, "Annuler"),
+        h("button", { type: "button", class: "btn btn-small", onclick: () => {
+          const round = (v, p) => Math.round(v * p) / p;
+          const next = { x: round(c.x, 10), y: round(c.y, 10), zoom: round(c.zoom, 100) };
+          if (next.x === 50 && next.y === 50 && next.zoom === 1) delete obj.cadrage;
+          else obj.cadrage = next;
+          changed();
+          dialog.close();
+          render();
+          if (isDirty()) toast("Cadrage enregistré. Pensez à cliquer sur « Publier ».", "ok");
+        } }, icon("fa-check"), " Valider")));
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog);
+    update();
+    dialog.showModal();
+    frames[0].box.focus();
+  }
+
+  // Bloc « photo » : aperçu + boutons pour ajuster et changer
+  function photoField(obj, key, hint, shape) {
+    const img = obj[key] ? h("img", { src: imgSrc(obj[key]), alt: "" }) : null;
+    if (img) showFraming(img, obj.cadrage);
+    const preview = h("div", { class: "photo-preview" }, img || h("span", {}, icon("fa-image"), " Aucune photo"));
+    const adjust = img && h("button", { type: "button", class: "btn btn-small", onclick: () => openFraming(obj, key, SHAPES[shape](obj)) },
+      icon("fa-crop-simple"), " Ajuster");
     const input = h("input", { type: "file", accept: "image/*", hidden: true });
     const btn = h("button", { type: "button", class: "btn btn-small btn-ghost", onclick: () => input.click() },
       icon("fa-upload"), obj[key] ? " Changer la photo" : " Ajouter une photo");
@@ -415,6 +533,7 @@
       try {
         obj[key] = await uploadPhoto(file, typeof hint === "function" ? hint() : hint);
         delete obj.webp; // l'ancienne version WebP ne correspond plus à la nouvelle photo
+        delete obj.cadrage;
         changed();
         toast("Photo envoyée. Pensez à cliquer sur « Publier ».", "ok");
       } catch (err) {
@@ -422,7 +541,7 @@
       }
       render();
     });
-    return h("div", { class: "photo-field" }, label ? h("span", { class: "label" }, label) : null, preview, btn, input);
+    return h("div", { class: "photo-field" }, preview, adjust, btn, input);
   }
 
   // ---------- Champs ----------
@@ -600,7 +719,7 @@
     return card("L'équipe", "Ajoutez chaque barbier avec sa photo (format carré ou portrait de préférence).",
       listEditor(state.content.equipe,
         (m) => h("div", { class: "member-edit" },
-          photoField(m, "photo", () => m.nom),
+          photoField(m, "photo", () => m.nom, "equipe"),
           h("div", { class: "grid" },
             field("Prénom", m, "nom"),
             field("Rôle", m, "role", { placeholder: "Barbier" }),
@@ -618,7 +737,7 @@
       card("Nos réalisations", "Photos de coupes et de barbes. Format portrait de préférence. Tant qu'il n'y en a aucune, le site affiche « Photo à venir ».",
         listEditor(c.realisations,
           (r) => h("div", { class: "member-edit" },
-            photoField(r, "photo", () => r.legende || "coupe"),
+            photoField(r, "photo", () => r.legende || "coupe", "realisation"),
             h("div", { class: "grid" },
               field("Légende (affichée sur la photo)", r, "legende", { placeholder: "Dégradé à blanc", wide: true }),
               field("Description pour Google et les malvoyants", r, "alt", { placeholder: "Dégradé à blanc avec contour net, réalisé au salon", wide: true }))),
@@ -627,7 +746,7 @@
       card("Le salon en images", "Photos de l'intérieur et de la devanture.",
         listEditor(c.photosSalon,
           (p) => h("div", { class: "member-edit" },
-            photoField(p, "photo", "salon"),
+            photoField(p, "photo", "salon", "salon"),
             h("div", { class: "grid" },
               field("Description de la photo", p, "alt", { wide: true }))),
           () => ({ photo: "", alt: "" }),
