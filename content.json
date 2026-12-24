@@ -128,7 +128,13 @@
       "webp": "image/barber1.webp"
     }
   ],
-  "realisations": [],
+  "realisations": [
+    {
+      "photo": "image/uploads/20261224065549-coupe.jpg",
+      "legende": "",
+      "alt": ""
+    }
+  ],
   "photosSalon": [
     {
       "photo": "image/uploads/20261223162619-salon.jpg",
