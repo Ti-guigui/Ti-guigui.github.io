@@ -19,6 +19,13 @@ if (burger && menu) {
     }
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menu.classList.contains("active")) {
+      toggleMenu();
+      burger.focus();
+    }
+  });
+
   // Fermer le menu après clic sur un lien (mobile)
   menu.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
@@ -284,18 +291,25 @@ if (document.querySelector(".gallery")) {
     lightboxNext.style.display = several ? "" : "none";
   };
 
+  // La page derrière la photo agrandie n'est plus accessible au clavier tant qu'elle est ouverte
+  let masques = [];
+
   const open = (imgs, i, from) => {
     current = imgs;
     opener = from;
     show(i);
     lightbox.style.display = "flex";
     document.body.style.overflow = "hidden";
+    masques = Array.from(document.body.children).filter((el) => el !== lightbox && !el.inert);
+    masques.forEach((el) => { el.inert = true; });
     lightboxClose.focus();
   };
 
   const closeLightbox = () => {
     lightbox.style.display = "none";
     document.body.style.overflow = "";
+    masques.forEach((el) => { el.inert = false; });
+    masques = [];
     if (opener) opener.focus();
   };
 

@@ -11,6 +11,7 @@ const ENLIGNE = (function () {
     : "wss://starbarbershop-jeux.kit-de-survie.workers.dev";
   const LIEN = /^#partie=(chess|dames|connect4)-([a-z0-9]{12})$/;
   const OUVERTE = "starbarbershop_enligne_ouverte";
+  const COUPS_MAX = 1500; // comme dans worker-jeux/src/index.js
   const jeux = {};
 
   const hasard = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => (x % 36).toString(36)).join("");
@@ -35,6 +36,7 @@ const ENLIGNE = (function () {
     let muet = false;     // un « ping » attend sa réponse
     let faits = [];       // coups déjà joués sur ce plateau
     let jouee = -1;       // numéro de la partie affichée
+    let renvoye = "";     // dernier coup renvoyé sur cette connexion
     try { salle = JSON.parse(localStorage.getItem(CLE)); } catch (e) { /* stockage indisponible */ }
 
     function garder(s) {
@@ -59,6 +61,7 @@ const ENLIGNE = (function () {
       ws.onopen = () => {
         relie = true;
         muet = false;
+        renvoye = "";
         envoyer({ t: "entrer", jeton: salle.jeton, creer: !!salle.creer });
         pouls = setInterval(verifier, 25000);
       };
@@ -103,8 +106,19 @@ const ENLIGNE = (function () {
     function avancer() {
       if (!actif || !recu || erreur || !jeu.pret()) return;
       if (recu.partie === jouee && faits.length > recu.coups.length && commencePar(faits, recu.coups)) {
-        // mon coup n'est pas arrivé (coupure) : je le renvoie
-        envoyer({ t: "coup", partie: jouee, n: recu.coups.length, coup: faits[recu.coups.length] });
+        const n = recu.coups.length;
+        if (n >= COUPS_MAX) {
+          erreur = `La partie s'est arrêtée : elle a atteint la limite de ${COUPS_MAX} coups.`;
+          couper(); garder(null); recu = null;
+          jeu.maj(recu);
+          return;
+        }
+        // mon coup n'est pas arrivé (coupure) : je le renvoie, une seule fois par connexion,
+        // sinon un coup refusé par le serveur repartirait sans fin
+        if (renvoye !== `${jouee}-${n}`) {
+          renvoye = `${jouee}-${n}`;
+          envoyer({ t: "coup", partie: jouee, n, coup: faits[n] });
+        }
         return;
       }
       if (recu.partie !== jouee || !commencePar(recu.coups, faits)) {

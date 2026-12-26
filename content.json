@@ -132,25 +132,30 @@
     {
       "photo": "image/uploads/20261224065549-coupe.jpg",
       "legende": "",
-      "alt": ""
+      "alt": "Dégradé court avec contours nets et barbe taillée, vu de profil au salon",
+      "webp": "image/uploads/20261224065549-coupe-800.webp 800w, image/uploads/20261224065549-coupe.webp 1200w"
     }
   ],
   "photosSalon": [
     {
       "photo": "image/uploads/20261223162619-salon.jpg",
-      "alt": "Intérieur du salon Star Barbershop - vue 1"
+      "alt": "L'intérieur du salon : sol en marbre blanc, fauteuils noirs et miroirs au mur",
+      "webp": "image/uploads/20261223162619-salon-800.webp 800w, image/uploads/20261223162619-salon.webp 1600w"
     },
     {
       "photo": "image/uploads/20261223162607-salon.jpg",
-      "alt": "Intérieur du salon Star Barbershop - vue 2"
+      "alt": "La devanture du salon la nuit, avec l'enseigne verte Star Barbershop",
+      "webp": "image/uploads/20261223162607-salon-800.webp 800w, image/uploads/20261223162607-salon.webp 1600w"
     },
     {
       "photo": "image/uploads/20261220182253-salon.jpg",
-      "alt": "Les fauteuils et postes de coupe du salon Star Barbershop"
+      "alt": "Les fauteuils et postes de coupe du salon Star Barbershop",
+      "webp": "image/uploads/20261220182253-salon-800.webp 800w, image/uploads/20261220182253-salon.webp 1600w"
     },
     {
       "photo": "image/uploads/20261224065457-salon.jpg",
-      "alt": ""
+      "alt": "La salle vue de l'entrée : canapé d'attente à gauche, fauteuils de coupe à droite",
+      "webp": "image/uploads/20261224065457-salon-800.webp 800w, image/uploads/20261224065457-salon.webp 1600w"
     }
   ]
 }

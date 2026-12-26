@@ -213,8 +213,14 @@ async function login(request, env) {
   const account = await findAccount(env, b.login);
   if (!account || !password) throw new HttpError(401, "Identifiant ou mot de passe incorrect.", "bad_credentials");
   try {
-    await firebase(env, "signInWithPassword", { email: account.email, password, returnSecureToken: true });
+    const signed = await firebase(env, "signInWithPassword", { email: account.email, password, returnSecureToken: true });
+    // La clé Firebase est publique : n'importe qui peut y créer un compte avec l'e-mail d'un autre.
+    // Choisir son mot de passe par le lien reçu par e-mail confirme l'adresse ; sans cela, pas d'accès.
+    const info = await firebase(env, "lookup", { idToken: signed.idToken });
+    if (!(info.users && info.users[0] && info.users[0].emailVerified))
+      throw new HttpError(403, "Adresse e-mail à confirmer : cliquez sur « Mot de passe oublié ou première connexion ? » et choisissez votre mot de passe avec le lien reçu.", "unverified");
   } catch (err) {
+    if (err instanceof HttpError) throw err;
     throw firebaseError(err);
   }
   const ttl = b.remember ? SESSION_LONG : SESSION_SHORT;

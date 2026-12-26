@@ -362,7 +362,7 @@
   });
 
   // ---------- Photos ----------
-  // Redimensionne la photo (1600 px max) et l'enregistre en JPEG dans image/uploads/
+  // Redimensionne la photo (1600 px max) en JPEG, et en WebP plus léger si le navigateur sait le faire
   function resizeImage(file, max) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
@@ -377,7 +377,8 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+        const webp = canvas.toDataURL("image/webp", 0.78);
+        resolve({ jpeg: canvas.toDataURL("image/jpeg", 0.75), webp: webp.startsWith("data:image/webp") ? webp : "" });
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Format de photo non reconnu. Essayez une photo JPEG ou PNG.")); };
       img.src = url;
@@ -390,12 +391,16 @@
   }
 
   async function uploadPhoto(file, hint) {
-    const dataUrl = await resizeImage(file, 1600);
+    const { jpeg, webp } = await resizeImage(file, 1600);
     const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
     const path = `image/uploads/${stamp}-${slug(hint || file.name.replace(/\.[^.]+$/, ""))}.jpg`;
-    await putFile(path, dataUrl.split(",")[1], null, `Admin : ajout de la photo ${path}`);
-    state.localImages[path] = dataUrl;
-    return path;
+    await putFile(path, jpeg.split(",")[1], null, `Admin : ajout de la photo ${path}`);
+    state.localImages[path] = jpeg;
+    if (!webp) return { path };
+    // Sans la version WebP, le site affiche simplement le JPEG
+    const light = path.replace(/\.jpg$/, ".webp");
+    try { await putFile(light, webp.split(",")[1], null, `Admin : version légère de ${path}`); } catch (e) { return { path }; }
+    return { path, webp: light };
   }
 
   const imgSrc = (path) => state.localImages[path] || path;
@@ -531,8 +536,10 @@
       btn.disabled = true;
       btn.textContent = "Envoi en cours…";
       try {
-        obj[key] = await uploadPhoto(file, typeof hint === "function" ? hint() : hint);
+        const sent = await uploadPhoto(file, typeof hint === "function" ? hint() : hint);
+        obj[key] = sent.path;
         delete obj.webp; // l'ancienne version WebP ne correspond plus à la nouvelle photo
+        if (sent.webp) obj.webp = sent.webp;
         delete obj.cadrage;
         changed();
         toast("Photo envoyée. Pensez à cliquer sur « Publier ».", "ok");
