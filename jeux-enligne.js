@@ -8,7 +8,7 @@
 const ENLIGNE = (function () {
   const SERVEUR = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
     ? "ws://localhost:8787"
-    : "wss://starbarbershop-jeux.kit-de-survie.workers.dev";
+    : "wss://starbarbershop-jeux.memento-m0ri.workers.dev";
   const LIEN = /^#partie=(chess|dames|connect4)-([a-z0-9]{12})$/;
   const OUVERTE = "starbarbershop_enligne_ouverte";
   const COUPS_MAX = 1500; // comme dans worker-jeux/src/index.js
