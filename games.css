@@ -582,6 +582,12 @@
   filter: drop-shadow(0 0 1.5px rgba(255, 226, 160, 0.95)) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.55));
 }
 
+.falling-object.vise {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
 .falling-object:hover {
   transform: scale(1.18);
 }
@@ -894,6 +900,13 @@
 }
 
 .memory-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
   aspect-ratio: 1 / 1;
   perspective: 700px;
   cursor: pointer;
@@ -1412,10 +1425,24 @@
 
 .puzzle-tile {
   position: absolute;
+  padding: 0;
+  border: 0;
   cursor: pointer;
   transition: top 0.18s ease, left 0.18s ease, filter 0.15s ease;
   border-radius: 5px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 2px 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.puzzle-tile:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: -4px;
+  z-index: 1;
+}
+
+.memory-card:focus-visible,
+.catch-area:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
 }
 
 .puzzle-tile:hover {
@@ -1569,7 +1596,7 @@
 }
 
 .achv-chip.locked {
-  opacity: 0.4;
+  opacity: 0.75;
   filter: grayscale(0.7);
   border-color: var(--line);
 }

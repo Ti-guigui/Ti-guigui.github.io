@@ -194,6 +194,12 @@ let openGameId = null;
 // Un rechargement peut conserver l'état « jeu ouvert » dans l'historique : on le nettoie
 try { if (history.state && history.state.game) history.replaceState(null, ""); } catch (e) { /* ignore */ }
 
+// Jeu ouvert : la page derrière n'est plus accessible au clavier
+const HORS_JEU = "header, #jeux-intro, .mode-filter, .game-selector, .games-bar, .achv-block, footer, .back-to-top";
+function masquerPage(oui) {
+  document.querySelectorAll(HORS_JEU).forEach(e => { e.inert = oui; });
+}
+
 function activateTab(tab) {
   selectTab(tab);
   gamePanels.forEach(p => p.classList.remove("active"));
@@ -207,6 +213,8 @@ function activateTab(tab) {
   document.body.classList.add("game-open");
   if (fsTitle) fsTitle.textContent = tab.querySelector(".game-tab-name").textContent;
   if (fsBar) fsBar.hidden = false;
+  masquerPage(true);
+  if (fsClose) fsClose.focus({ preventScroll: true });
   // Le bouton « retour » du téléphone ferme le jeu au lieu de quitter la page
   try { if (!history.state || !history.state.game) history.pushState({ game: id }, ""); } catch (e) { /* ignore */ }
   try { localStorage.setItem("starbarbershop_lastgame", id); } catch (e) { /* stockage indisponible */ }
@@ -220,6 +228,9 @@ function closeGame() {
   openGameId = null;
   document.body.classList.remove("game-open");
   if (fsBar) fsBar.hidden = true;
+  masquerPage(false);
+  const tab = document.querySelector(".game-tab.active");
+  if (tab) tab.focus({ preventScroll: true });
 }
 
 function requestCloseGame() {
@@ -673,8 +684,32 @@ function initGame(config) {
   let objects = [];
   let spawnTimer = null;
   let raf = null;
+  let vise = null; // objet visé au clavier
 
   catchArea.appendChild(el("div", "catch-floor"));
+  catchArea.tabIndex = 0;
+  catchArea.setAttribute("role", "application");
+  catchArea.setAttribute("aria-label", "Zone de jeu : flèches gauche et droite pour viser un objet, Espace pour l'attraper");
+  catchArea.addEventListener("keydown", e => {
+    if (e.target !== catchArea || state !== "running") return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      viser(e.key === "ArrowRight" ? 1 : -1);
+    } else if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (objects.includes(vise)) attraper(vise);
+    }
+  });
+
+  // Passe à l'objet voisin ; sans objet visé, prend le plus proche du sol.
+  function viser(sens) {
+    const l = objects.filter(o => !o.caught).sort((a, b) => a.x - b.x);
+    if (!l.length) return;
+    const i = l.indexOf(vise);
+    if (vise) vise.node.classList.remove("vise");
+    vise = i < 0 ? l.reduce((a, b) => (b.y > a.y ? b : a)) : l[(i + sens + l.length) % l.length];
+    vise.node.classList.add("vise");
+  }
 
   function multiplier() {
     return Math.min(1 + Math.floor(combo / 5), 4);
@@ -715,39 +750,41 @@ function initGame(config) {
     catchArea.appendChild(node);
 
     const speed = cfg.baseSpeed + Math.min(score * cfg.growth, 4);
-    const obj = { node, y: -TAILLE, speed, caught: false, type: item.type };
+    const obj = { node, x, y: -TAILLE, speed, caught: false, type: item.type };
 
-    node.addEventListener("click", () => {
-      if (obj.caught || state !== "running") return;
-      obj.caught = true;
-      const px = parseFloat(node.style.left);
-      const py = obj.y;
-      node.classList.add("caught");
-      setTimeout(() => node.remove(), 160);
-
-      if (obj.type === "bomb") {
-        lives--;
-        combo = 0;
-        SFX.bad();
-        pop(px, py, "-1 ♥", "#e08a8a");
-      } else if (obj.type === "heart") {
-        lives = Math.min(lives + 1, 5);
-        SFX.good();
-        pop(px, py, "+1 ♥", "#6fcf8f");
-      } else {
-        combo++;
-        lastCatchAt = Date.now();
-        const base = obj.type === "star" ? 5 : 1;
-        const gain = base * multiplier();
-        score += gain;
-        SFX.flip();
-        pop(px, py, "+" + gain);
-      }
-      updateHud();
-      if (lives <= 0) endGame();
-    });
-
+    node.addEventListener("click", () => attraper(obj));
     objects.push(obj);
+  }
+
+  function attraper(obj) {
+    const node = obj.node;
+    if (obj.caught || state !== "running") return;
+    obj.caught = true;
+    const px = parseFloat(node.style.left);
+    const py = obj.y;
+    node.classList.add("caught");
+    setTimeout(() => node.remove(), 160);
+
+    if (obj.type === "bomb") {
+      lives--;
+      combo = 0;
+      SFX.bad();
+      pop(px, py, "-1 ♥", "#e08a8a");
+    } else if (obj.type === "heart") {
+      lives = Math.min(lives + 1, 5);
+      SFX.good();
+      pop(px, py, "+1 ♥", "#6fcf8f");
+    } else {
+      combo++;
+      lastCatchAt = Date.now();
+      const base = obj.type === "star" ? 5 : 1;
+      const gain = base * multiplier();
+      score += gain;
+      SFX.flip();
+      pop(px, py, "+" + gain);
+    }
+    updateHud();
+    if (lives <= 0) endGame();
   }
 
   function clearObjects() {
@@ -804,6 +841,7 @@ function initGame(config) {
     updateHud();
     clearObjects();
     if (submitBlock) submitBlock.style.display = "none";
+    catchArea.focus({ preventScroll: true });
     clearInterval(spawnTimer);
     cancelAnimationFrame(raf);
     // l'overlay reste visible pendant le compte à rebours
@@ -839,6 +877,7 @@ function initGame(config) {
   startBtn.addEventListener("click", () => {
     if (state === "paused") {
       overlay.style.display = "none";
+      catchArea.focus({ preventScroll: true });
       state = "running";
       const cfg = LEVELS[currentLevel];
       spawnTimer = setInterval(spawnObject, cfg.spawnInterval);
@@ -1445,6 +1484,7 @@ function initGame(config) {
   } = game.els;
 
   const ICON_POOL = ["scissors", "razor", "comb", "brush", "clipper", "bottle", "spray", "cap"];
+  const NOMS = { scissors: "ciseaux", razor: "rasoir", comb: "peigne", brush: "blaireau", clipper: "tondeuse", bottle: "flacon", spray: "spray", cap: "casquette" };
   const LEVELS = {
     facile: { pairs: 4, label: "Facile" },
     moyen: { pairs: 6, label: "Moyen" },
@@ -1483,8 +1523,10 @@ function initGame(config) {
     winMsgEl.textContent = "";
     if (submitBlock) submitBlock.style.display = "none";
 
-    buildDeck().forEach(icon => {
-      const card = el("div", "memory-card");
+    buildDeck().forEach((icon, i) => {
+      const card = el("button", "memory-card");
+      card.type = "button";
+      card.dataset.numero = i + 1;
       card.dataset.icon = icon;
       card.innerHTML = `
         <div class="memory-card-inner">
@@ -1493,13 +1535,21 @@ function initGame(config) {
         </div>`;
       card.addEventListener("click", () => flipCard(card));
       grid.appendChild(card);
+      nommer(card);
     });
+  }
+
+  function nommer(card) {
+    const trouvee = card.classList.contains("matched");
+    const visible = trouvee || card.classList.contains("flipped");
+    card.setAttribute("aria-label", `Carte ${card.dataset.numero} : ${visible ? NOMS[card.dataset.icon] : "cachée"}${trouvee ? ", paire trouvée" : ""}`);
   }
 
   function flipCard(card) {
     if (lock || card.classList.contains("flipped") || card.classList.contains("matched")) return;
     if (!started) { started = true; timer.start(); }
     card.classList.add("flipped");
+    nommer(card);
     SFX.flip();
 
     if (!firstCard) {
@@ -1515,6 +1565,8 @@ function initGame(config) {
     if (firstCard.dataset.icon === secondCard.dataset.icon) {
       firstCard.classList.add("matched");
       secondCard.classList.add("matched");
+      nommer(firstCard);
+      nommer(secondCard);
       matched++;
       resetTurn();
       SFX.good();
@@ -1525,6 +1577,8 @@ function initGame(config) {
       setTimeout(() => {
         firstCard.classList.remove("flipped");
         secondCard.classList.remove("flipped");
+        nommer(firstCard);
+        nommer(secondCard);
         SFX.bad();
         resetTurn();
       }, 750);
@@ -2635,7 +2689,10 @@ function initGame(config) {
       if (value === 0) return;
       const row = Math.floor(pos / SIZE);
       const col = pos % SIZE;
-      const tile = el("div", "puzzle-tile");
+      const tile = el("button", "puzzle-tile");
+      tile.type = "button";
+      tile.dataset.piece = value;
+      tile.setAttribute("aria-label", `Pièce ${value}, ligne ${row + 1}, colonne ${col + 1}`);
       tile.style.width = TILE + "px";
       tile.style.height = TILE + "px";
       tile.style.top = row * TILE + "px";
@@ -2660,12 +2717,16 @@ function initGame(config) {
     const row = Math.floor(pos / SIZE), col = pos % SIZE;
     const brow = Math.floor(bp / SIZE), bcol = bp % SIZE;
     if (Math.abs(row - brow) + Math.abs(col - bcol) !== 1) return;
+    const piece = tiles[pos];
+    const auClavier = boardEl.contains(document.activeElement);
     [tiles[pos], tiles[bp]] = [tiles[bp], tiles[pos]];
     moves++;
     if (!started) { started = true; timer.start(); }
     movesEl.textContent = moves;
     SFX.drop();
     render();
+    // le plateau est redessiné : le clavier reste sur la pièce déplacée
+    if (auClavier) boardEl.querySelector(`[data-piece="${piece}"]`).focus({ preventScroll: true });
     checkWin();
   }
 
