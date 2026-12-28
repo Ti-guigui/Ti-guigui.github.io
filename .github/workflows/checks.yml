@@ -28,6 +28,9 @@ jobs:
       - name: Créneaux de rendez-vous
         run: node outils/test-creneaux.mjs
 
+      - name: Droits des comptes
+        run: node outils/test-comptes.mjs
+
       - name: content.json valide
         run: node -e 'JSON.parse(require("fs").readFileSync("content.json", "utf8")); console.log("content.json OK")'
 

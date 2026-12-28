@@ -140,6 +140,22 @@
         "Styles modernes"
       ],
       "webp": "image/barber1.webp"
+    },
+    {
+      "id": "brahim",
+      "nom": "Brahim",
+      "role": "Barbier",
+      "description": "",
+      "photo": "",
+      "specialites": []
+    },
+    {
+      "id": "ayoub",
+      "nom": "Ayoub",
+      "role": "Barbier",
+      "description": "",
+      "photo": "",
+      "specialites": []
     }
   ],
   "realisations": [

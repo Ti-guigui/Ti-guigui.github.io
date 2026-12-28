@@ -63,4 +63,8 @@ chacune reçoit un e-mail pour choisir son propre mot de passe.
 ## Rôles
 
 - **Propriétaire** : modifie le site et gère les comptes.
-- **Administrateur** : modifie le site (textes, horaires, tarifs, photos, fichiers).
+- **Administrateur** : modifie le site (textes, horaires, tarifs, photos, fichiers),
+  et voit l'agenda, les clients et les recettes de tous les barbiers.
+- **Prestataire** : voit seulement son planning, ses clients et ses recettes. Il peut
+  ajouter un client à son planning et valider ses prestations, rien d'autre. Le serveur
+  refuse toute modification du site.
