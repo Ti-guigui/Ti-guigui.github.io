@@ -7,7 +7,8 @@
 // même créneau.
 //
 // Public  : GET /creneaux, POST /rdv, GET et DELETE /rdv/<code>
-// Salon   : /admin/rdv et /admin/absences, avec la session de l'espace admin
+// Salon   : /admin/…, avec la session de l'espace admin. Un prestataire n'y voit et n'y
+//           touche que ses propres clients.
 // Dates "AAAA-MM-JJ" et heures "HH:MM" toujours à l'heure de Paris.
 // =========================================================
 import { DurableObject } from "cloudflare:workers";
@@ -17,7 +18,9 @@ import {
 
 const CODE_RE = /^[A-Za-z0-9_-]{24}$/;
 const GARDE_JOURS = 90;        // les rendez-vous passés sont effacés après 90 jours
+const DE_PASSAGE = "Client de passage"; // ajouté au comptoir sans nom
 const MAX_PAR_TELEPHONE = 3;   // rendez-vous à venir pour un même numéro
+const MOYENS = ["especes", "carte", "cheque", "autre", "offert"];
 const MAX_PAR_HEURE = 6;       // réservations par heure depuis une même connexion
 
 class Refus extends Error {
@@ -119,22 +122,43 @@ async function routerAdmin(request, env, chemin, m, q) {
   });
   if (moi.status === 401) throw new Refus(401, "Session expirée. Reconnectez-vous.", "session");
   if (!moi.ok) throw new Error(`connexion admin : ${moi.status}`);
+  const { user } = await moi.json();
+  const gerant = user.role === "owner" || user.role === "admin";
+  if (!gerant && (user.role !== "prestataire" || !user.barbier)) throw new Refus(403, "Ce compte n'est relié à aucun barbier.", "role");
+  const reserveAuGerant = () => { if (!gerant) throw new Refus(403, "Seul le gérant peut faire cela.", "role"); };
+  // Barbier concerné : le sien pour un prestataire, au choix (vide = tous) pour le gérant
+  const barbier = gerant ? texte(q.get("barbier"), 60) : user.barbier;
 
   if (chemin === "/admin/rdv" && m === "GET") {
     const du = q.get("du"), au = q.get("au") || du;
     if (!DATE_RE.test(du) || !DATE_RE.test(au)) throw new Refus(400, "Date invalide.");
-    return json(await agenda(env, "liste", du, au));
+    return json(await agenda(env, "liste", du, au, barbier));
   }
   if (chemin === "/admin/rdv" && m === "POST") {
     const c = await contenu(env);
-    return json(await agenda(env, "reserver", c, demande(c, await lireCorps(request), true), { salon: true }), 201);
+    const b = await lireCorps(request);
+    if (!gerant) b.barbier = user.barbier;
+    return json(await agenda(env, "reserver", c, demande(c, b, true), { salon: true }), 201);
+  }
+  if (chemin === "/admin/clients" && m === "GET") return json(await agenda(env, "clients", barbier));
+  if (chemin === "/admin/recettes" && m === "GET") {
+    const du = q.get("du"), au = q.get("au");
+    if (!DATE_RE.test(du) || !DATE_RE.test(au) || au < du || au > plusJours(du, 366)) throw new Refus(400, "Dates invalides (un an au plus).");
+    return json(await agenda(env, "recettes", du, au, barbier));
+  }
+  const valider = chemin.match(/^\/admin\/rdv\/([^/]+)\/valider$/);
+  if (valider && m === "POST" && CODE_RE.test(valider[1])) {
+    const v = validation(await contenu(env), await lireCorps(request));
+    return json(await agenda(env, "valider", valider[1], { ...v, par: user.login }, barbier));
   }
   if (chemin === "/admin/absences" && m === "POST") {
+    reserveAuGerant();
     const c = await contenu(env);
     return json(await agenda(env, "ajouterAbsence", absence(c, await lireCorps(request))), 201);
   }
   const id = chemin.match(/^\/admin\/(rdv|absences)\/([^/]+)$/);
   if (id && m === "DELETE" && CODE_RE.test(id[2])) {
+    reserveAuGerant();
     return json(id[1] === "rdv" ? await agenda(env, "annuler", id[2], "salon") : await agenda(env, "retirerAbsence", id[2]));
   }
   throw new Refus(404, "Adresse inconnue.");
@@ -168,7 +192,7 @@ function demande(c, b, salon) {
   const barbier = trouverBarbier(c, b.barbier);
   const debut = minutes(b.heure);
   if (!DATE_RE.test(b.date) || debut === null) throw new Refus(400, "Choisissez un jour et une heure.", "creneau");
-  const nom = texte(b.nom, 60);
+  const nom = texte(b.nom, 60) || (salon ? DE_PASSAGE : "");
   if (nom.length < 2) throw new Refus(400, "Indiquez votre nom.", "nom");
   const tel = telephone(b.telephone);
   // Au comptoir, le salon peut noter un client sans numéro
@@ -177,6 +201,16 @@ function demande(c, b, salon) {
     date: b.date, debut, fin: debut + p.duree, barbier,
     prestation: p.nom, prix: p.prix, nom, tel, note: texte(b.note, 300),
   };
+}
+
+// Ce que le barbier déclare après la coupe : prestation faite, montant et moyen de paiement
+function validation(c, b) {
+  if (b.absent) return { absent: true };
+  const p = trouverPrestation(c, b.prestation);
+  if (!MOYENS.includes(b.moyen)) throw new Refus(400, "Choisissez le moyen de paiement.", "moyen");
+  const montant = b.moyen === "offert" ? 0 : b.montant;
+  if (typeof montant !== "number" || !(montant >= 0 && montant <= 1000)) throw new Refus(400, "Montant invalide.", "montant");
+  return { prestation: p.nom, detail: texte(b.detail, 200), moyen: b.moyen, montant: Math.round(montant * 100) };
 }
 
 function absence(c, b) {
@@ -209,6 +243,12 @@ export class Agenda extends DurableObject {
         id TEXT PRIMARY KEY, du TEXT NOT NULL, au TEXT NOT NULL,
         debut INTEGER NOT NULL, fin INTEGER NOT NULL, barbier TEXT NOT NULL, motif TEXT NOT NULL
       );`);
+    // Colonnes ajoutées avec la validation des clients ; montant en centimes, valide = date de validation
+    const colonnes = this.sql.exec("PRAGMA table_info(rdv)").toArray().map((x) => x.name);
+    for (const [nom, type] of [["realise", "TEXT NOT NULL DEFAULT ''"], ["moyen", "TEXT NOT NULL DEFAULT ''"],
+      ["montant", "INTEGER NOT NULL DEFAULT 0"], ["valide", "INTEGER NOT NULL DEFAULT 0"], ["par", "TEXT NOT NULL DEFAULT ''"], ["detail", "TEXT NOT NULL DEFAULT ''"]]) {
+      if (!colonnes.includes(nom)) this.sql.exec(`ALTER TABLE rdv ADD COLUMN ${nom} ${type}`);
+    }
   }
 
   // Ce qui occupe les barbiers entre deux dates ; barbier vide = tout le salon
@@ -264,7 +304,7 @@ export class Agenda extends DurableObject {
   // Vue du client : sans son téléphone ni sa note, au cas où le lien circule
   lire(id) {
     const r = this.sql.exec("SELECT * FROM rdv WHERE id = ?", id).toArray()[0];
-    if (!r) return { refus: [404, "Rendez-vous introuvable. Il est peut-être trop ancien.", "inconnu"] };
+    if (!r || !r.nom) return { refus: [404, "Rendez-vous introuvable. Il est peut-être trop ancien.", "inconnu"] };
     const t = maintenant();
     return {
       code: r.id, date: r.date, debut: heure(r.debut), fin: heure(r.fin), barbier: r.barbier,
@@ -276,18 +316,62 @@ export class Agenda extends DurableObject {
   annuler(id, par) {
     const r = this.lire(id);
     if (r.refus || r.annule) return r;
+    if (this.sql.exec("SELECT valide FROM rdv WHERE id = ?", id).one().valide) return { refus: [409, "Ce client est déjà validé.", "valide"] };
     if (par === "client" && r.passe) return { refus: [409, "Ce rendez-vous est déjà passé.", "passe"] };
     this.sql.exec("UPDATE rdv SET annule = ? WHERE id = ?", par, id);
     return this.lire(id);
   }
 
-  liste(du, au) {
-    const ligne = (r) => ({ ...r, debut: heure(r.debut), fin: heure(r.fin) });
+  // Dans les lectures du salon, barbier vide = tous
+  liste(du, au, barbier) {
+    const t = maintenant();
+    const ligne = (r) => ({ ...r, debut: heure(r.debut), fin: heure(r.fin), commence: r.date < t.date || (r.date === t.date && r.debut <= t.minute) });
     return {
-      rdv: this.sql.exec("SELECT * FROM rdv WHERE date BETWEEN ? AND ? ORDER BY date, debut", du, au).toArray().map(ligne),
-      absences: this.sql.exec("SELECT * FROM absences WHERE au >= ? ORDER BY du, debut", maintenant().date).toArray().map(ligne),
+      rdv: this.sql.exec("SELECT * FROM rdv WHERE date BETWEEN ? AND ? AND (? = '' OR barbier = ?) ORDER BY date, debut", du, au, barbier, barbier).toArray().map(ligne),
+      absences: this.sql.exec("SELECT * FROM absences WHERE au >= ? AND (? = '' OR barbier = '' OR barbier = ?) ORDER BY du, debut", t.date, barbier, barbier).toArray().map(ligne),
+      // Jours passés dont des clients restent à valider
+      attente: this.sql.exec("SELECT date, COUNT(*) AS n FROM rdv WHERE date < ? AND annule = '' AND valide = 0 AND (? = '' OR barbier = ?) GROUP BY date ORDER BY date DESC LIMIT 10", t.date, barbier, barbier).toArray(),
       // Derniers rendez-vous pris ou annulés par les clients
-      recents: this.sql.exec("SELECT * FROM rdv WHERE source = 'site' AND date >= ? ORDER BY cree DESC LIMIT 8", maintenant().date).toArray().map(ligne),
+      recents: this.sql.exec("SELECT * FROM rdv WHERE source = 'site' AND date >= ? AND (? = '' OR barbier = ?) ORDER BY cree DESC LIMIT 8", t.date, barbier, barbier).toArray().map(ligne),
+    };
+  }
+
+  // Client coiffé et payé, ou jamais venu. Refaire la validation la corrige.
+  valider(id, v, barbier) {
+    const r = this.sql.exec("SELECT * FROM rdv WHERE id = ?", id).toArray()[0];
+    if (!r || (barbier && r.barbier !== barbier)) return { refus: [404, "Rendez-vous introuvable.", "inconnu"] };
+    const t = maintenant();
+    if (r.annule && r.annule !== "absent") return { refus: [409, "Ce rendez-vous est annulé."] };
+    if (r.date > t.date || (r.date === t.date && r.debut > t.minute)) return { refus: [409, "Ce rendez-vous n'a pas encore commencé.", "tot"] };
+    if (v.absent) {
+      this.sql.exec("UPDATE rdv SET annule = 'absent', realise = '', detail = '', moyen = '', montant = 0, valide = 0, par = ? WHERE id = ?", v.par, id);
+    } else {
+      this.sql.exec("UPDATE rdv SET annule = '', realise = ?, detail = ?, moyen = ?, montant = ?, valide = ?, par = ? WHERE id = ?",
+        v.prestation, v.detail, v.moyen, v.montant, Date.now(), v.par, id);
+    }
+    return { ok: true };
+  }
+
+  // Un client = un numéro de téléphone, ou un nom s'il n'a pas laissé de numéro
+  clients(barbier) {
+    const cle = (r) => r.tel || r.nom.toLowerCase();
+    const coupes = new Map(this.sql.exec("SELECT nom, tel, detail FROM rdv WHERE detail <> '' AND nom <> '' AND (? = '' OR barbier = ?) ORDER BY date, debut", barbier, barbier)
+      .toArray().map((r) => [cle(r), r.detail])); // la plus récente gagne
+    const clients = this.sql.exec(`
+      SELECT MAX(nom) AS nom, tel, SUM(valide > 0) AS visites, SUM(annule = 'absent') AS absences,
+        MAX(CASE WHEN valide > 0 THEN date END) AS derniere, MIN(CASE WHEN date >= ?1 AND annule = '' AND valide = 0 THEN date END) AS prochaine,
+        GROUP_CONCAT(DISTINCT CASE WHEN valide > 0 THEN realise END) AS prestations
+      FROM rdv WHERE nom <> '' AND nom <> ?2 AND annule NOT IN ('client', 'salon') AND (?3 = '' OR barbier = ?3)
+      GROUP BY CASE WHEN tel <> '' THEN tel ELSE LOWER(nom) END ORDER BY LOWER(MAX(nom)) LIMIT 2000`,
+    maintenant().date, DE_PASSAGE, barbier).toArray();
+    return { clients: clients.map((r) => ({ ...r, coupe: coupes.get(cle(r)) || "" })) };
+  }
+
+  recettes(du, au, barbier) {
+    return {
+      lignes: this.sql.exec("SELECT id, date, debut, barbier, nom, realise, detail, moyen, montant FROM rdv WHERE valide > 0 AND date BETWEEN ? AND ? AND (? = '' OR barbier = ?) ORDER BY date, debut", du, au, barbier, barbier)
+        .toArray().map((r) => ({ ...r, debut: heure(r.debut) })),
+      attente: this.sql.exec("SELECT COUNT(*) AS n FROM rdv WHERE valide = 0 AND annule = '' AND date BETWEEN ? AND ? AND date <= ? AND (? = '' OR barbier = ?)", du, au, maintenant().date, barbier, barbier).one().n,
     };
   }
 
@@ -314,9 +398,11 @@ export class Agenda extends DurableObject {
 
   async alarm() {
     const limite = plusJours(maintenant().date, -GARDE_JOURS);
-    this.sql.exec("DELETE FROM rdv WHERE date < ?", limite);
+    // Les recettes restent, sans rien qui désigne le client
+    this.sql.exec("DELETE FROM rdv WHERE date < ? AND valide = 0", limite);
+    this.sql.exec("UPDATE rdv SET nom = '', tel = '', note = '', detail = '' WHERE date < ? AND nom <> ''", limite);
     this.sql.exec("DELETE FROM absences WHERE au < ?", limite);
-    const { n } = this.sql.exec("SELECT (SELECT COUNT(*) FROM rdv) + (SELECT COUNT(*) FROM absences) AS n").one();
+    const { n } = this.sql.exec("SELECT (SELECT COUNT(*) FROM rdv WHERE nom <> '') + (SELECT COUNT(*) FROM absences) AS n").one();
     if (n) await this.ctx.storage.setAlarm(Date.now() + 24 * 3600e3);
   }
 }

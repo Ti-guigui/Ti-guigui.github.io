@@ -8,7 +8,12 @@ l'onglet **Rendez-vous** de l'espace admin. Il tient dans l'offre gratuite.
   prendre le même créneau.
 - L'onglet admin utilise la session du serveur de connexion (`worker/`), vérifiée
   à chaque demande. Ce serveur n'a ni les comptes ni la clé GitHub.
-- Les rendez-vous sont effacés 90 jours après leur date.
+- Le gérant (propriétaire ou administrateur) voit tout. Un prestataire voit et valide
+  seulement ses clients ; le serveur lui refuse le reste.
+- Après la coupe, chacun valide : prestation faite, moyen de paiement, montant.
+  C'est un suivi interne, pas une caisse certifiée.
+- Les coordonnées des clients sont effacées 90 jours après le rendez-vous ; il ne
+  reste alors que la prestation, le montant et le moyen de paiement.
 - Aucun e-mail ni SMS n'est envoyé.
 
 ## Mettre en ligne

@@ -20,6 +20,8 @@ const FIREBASE = "https://identitytoolkit.googleapis.com/v1/accounts";
 const SESSION_LONG = 30 * 24 * 3600; // « Rester connecté » : 30 jours
 const SESSION_SHORT = 12 * 3600;     // sinon : 12 heures
 const LOGIN_RE = /^[a-z0-9][a-z0-9._-]{1,30}$/;
+// Propriétaire : tout, comptes compris. Administrateur : tout le site. Prestataire : son planning seulement.
+const ROLES = ["owner", "admin", "prestataire"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default {
@@ -92,9 +94,12 @@ async function route(request, env) {
     requireOwner(user);
     const login = decodeURIComponent(acc[1]);
     if (acc[2] && m === "POST") return resendInvite(env, login);
+    if (!acc[2] && m === "PUT") return updateAccount(request, env, user, login);
     if (!acc[2] && m === "DELETE") return removeAccount(env, user, login);
   }
 
+  // Tout ce qui touche au site : jamais pour un prestataire
+  if (!["owner", "admin"].includes(user.role)) throw new HttpError(403, "Ce compte ne peut pas modifier le site.", "role");
   if (p === "/gh" || p.startsWith("/gh/")) return githubProxy(request, env, p.slice(3) + url.search);
 
   throw new HttpError(404, "Adresse inconnue.");
@@ -103,7 +108,7 @@ async function route(request, env) {
 // ---------- Comptes ----------
 const normLogin = (s) => String(s || "").trim().toLowerCase();
 const normEmail = (s) => String(s || "").trim().toLowerCase();
-const publicUser = (u) => ({ login: u.login, email: u.email, role: u.role, name: u.name || "" });
+const publicUser = (u) => ({ login: u.login, email: u.email, role: u.role, name: u.name || "", barbier: u.barbier || "" });
 
 async function getAccounts(env) {
   const list = await env.ACCOUNTS.get("accounts", "json");
@@ -124,21 +129,42 @@ function requireOwner(user) {
   if (user.role !== "owner") throw new HttpError(403, "Seul le propriétaire peut gérer les comptes.");
 }
 
+// Rôle et barbier (identifiant dans l'équipe de content.json) d'un compte.
+// Un rôle inconnu est refusé : il ne doit jamais donner plus de droits que prévu.
+function droits(b) {
+  if (!ROLES.includes(b.role)) throw new HttpError(400, "Rôle inconnu.");
+  const barbier = String(b.barbier || "").trim().slice(0, 60);
+  if (b.role === "prestataire" && !barbier) throw new HttpError(400, "Choisissez le barbier lié à ce compte.");
+  return { role: b.role, barbier };
+}
+
+async function updateAccount(request, env, me, login) {
+  const next = droits(await body(request));
+  const list = await getAccounts(env);
+  const target = list.find((a) => a.login === normLogin(login));
+  if (!target) throw new HttpError(404, "Compte introuvable.");
+  if (target.login === me.login && next.role !== "owner") throw new HttpError(400, "Vous ne pouvez pas retirer vos propres droits.");
+  Object.assign(target, next);
+  await saveAccounts(env, list);
+  return json({ ok: true, account: publicUser(target) });
+}
+
 async function addAccount(request, env) {
   const b = await body(request);
   const login = normLogin(b.login);
   const email = normEmail(b.email);
-  const role = b.role === "owner" ? "owner" : "admin";
+  const { role, barbier } = droits(b);
   const name = String(b.name || "").trim().slice(0, 60);
   if (!LOGIN_RE.test(login)) throw new HttpError(400, "Identifiant invalide : 2 à 31 caractères, lettres minuscules, chiffres, point, tiret ou tiret bas.");
   if (!EMAIL_RE.test(email) || email.length > 120) throw new HttpError(400, "Adresse e-mail invalide.");
   const list = await getAccounts(env);
   if (list.some((a) => a.login === login || a.email === login)) throw new HttpError(409, "Cet identifiant est déjà pris.");
   if (list.some((a) => a.email === email || a.login === email)) throw new HttpError(409, "Cette adresse e-mail a déjà un compte.");
-  list.push({ login, email, role, name });
+  const account = { login, email, role, name, barbier };
+  list.push(account);
   await saveAccounts(env, list);
   await sendResetEmail(env, email);
-  return json({ ok: true, account: publicUser({ login, email, role, name }) }, 201);
+  return json({ ok: true, account: publicUser(account) }, 201);
 }
 
 async function removeAccount(env, me, login) {

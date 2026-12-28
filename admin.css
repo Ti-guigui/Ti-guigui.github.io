@@ -294,6 +294,22 @@ input[type="time"], input[type="date"] { width: auto; color-scheme: dark; }
 .agenda .who span { display: block; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 .agenda .cancelled strong, .agenda .cancelled .agenda-time { text-decoration: line-through; color: var(--muted); }
 
+.agenda-bar input[type="text"] { flex: 1 1 200px; width: auto; }
+.agenda-bar select, .rights select { width: auto; max-width: 100%; }
+.waiting:empty { display: none; }
+.rights { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.badge-ok { color: var(--ok); background: none; border-color: var(--ok); }
+fieldset { border: 0; min-width: 0; }
+legend { font-size: 0.85rem; color: var(--muted); }
+.pay-choice { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 6px 0; }
+.crop form { margin-top: 16px; }
+.total { font-size: 1.05rem; }
+.total strong { font: 700 2rem "Playfair Display", serif; color: var(--gold-bright); }
+.totals { width: 100%; border-collapse: collapse; }
+.totals caption { text-align: left; font-weight: 600; padding-bottom: 6px; }
+.totals th, .totals td { padding: 9px 0; border-top: 1px solid var(--line); font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+.totals th { text-align: left; }
+
 /* --- Tableau de bord --- */
 .shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .shortcut {

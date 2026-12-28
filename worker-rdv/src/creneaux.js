@@ -42,7 +42,7 @@ export function reglages(c) {
     joursMax: nombre(r.joursMax, 1, 180, 30),
     horaires: c.horaires.map((h) => (h.ferme ? null : [minutes(h.ouverture), minutes(h.fermeture)])),
     prestations: c.prestations.map((p) => ({ nom: p.nom, prix: String(p.prix || ""), duree: nombre(p.duree, 5, 480, DUREE_PAR_DEFAUT) })),
-    barbiers: c.equipe.map((m) => ({ id: m.id || m.nom })),
+    barbiers: c.equipe.map((m) => ({ id: m.id || m.nom, nom: m.nom })),
   };
 }
 

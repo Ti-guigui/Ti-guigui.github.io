@@ -24,8 +24,10 @@ const site = createServer((req, res) => {
   } catch (e) { res.writeHead(404).end(); }
 }).listen(8765);
 
-writeFileSync(join(tmp, "admin.js"), `export default { fetch: (r) => r.headers.get("Authorization") === "Bearer salon"
-  ? Response.json({ user: { login: "test", role: "owner" } }) : Response.json({ error: "non" }, { status: 401 }) };`);
+writeFileSync(join(tmp, "admin.js"), `export default { fetch: (r) => {
+  const user = { "Bearer salon": { login: "patron", role: "owner", barbier: "" }, "Bearer moise": { login: "moise", role: "prestataire", barbier: "moise" },
+    "Bearer brahim": { login: "brahim", role: "prestataire", barbier: "brahim" }, "Bearer perdu": { login: "x", role: "prestataire", barbier: "" } }[r.headers.get("Authorization")];
+  return user ? Response.json({ user }) : Response.json({ error: "non" }, { status: 401 }); } };`);
 writeFileSync(join(tmp, "admin.toml"), 'name = "starbarbershop-admin"\nmain = "admin.js"\ncompatibility_date = "2026-12-01"\n');
 const wrangler = spawn("npx", ["wrangler", "dev", "-c", join(racine, "worker-rdv/wrangler.toml"), "-c", join(tmp, "admin.toml"),
   "--port", "8788", "--persist-to", join(tmp, "etat"),
@@ -99,6 +101,38 @@ try {
   await appel("/admin/absences/" + abs.id, "DELETE", undefined, SALON);
   assert.ok((await libres()).includes("13:30"));
   assert.equal((await appel("/admin/absences", "POST", { du: D, debut: "14:00", fin: "12:00" }, SALON)).statut, 400);
+
+  // Prestataires : chacun ses clients, et rien de ce qui revient au gérant
+  const [MOI, AUTRE, PERDU] = ["moise", "brahim", "perdu"].map((x) => ({ Authorization: "Bearer " + x }));
+  const auj = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  assert.equal((await appel(`/admin/rdv?du=${D}`, "GET", undefined, PERDU)).statut, 403);
+  assert.equal((await appel(`/admin/rdv?du=${D}`, "GET", undefined, MOI)).rdv.length, 5);
+  assert.equal((await appel(`/admin/rdv?du=${D}&barbier=moise`, "GET", undefined, AUTRE)).rdv.length, 0); // le filtre ne contourne rien
+  assert.equal((await appel("/admin/clients?barbier=moise", "GET", undefined, AUTRE)).clients.length, 0);
+  assert.equal((await appel("/admin/rdv/" + r.code, "DELETE", undefined, MOI)).statut, 403);
+  assert.equal((await appel("/admin/absences", "POST", { du: D }, MOI)).statut, 403);
+
+  // Validation : seulement son client, une fois le rendez-vous commencé
+  const passage = await appel("/admin/rdv", "POST", { prestation: "Coupe", date: auj, heure: "00:00", nom: "Paul", telephone: "0677777777" }, MOI);
+  assert.equal(passage.barbier, "moise");
+  const valider = (code, corps, qui) => appel(`/admin/rdv/${code}/valider`, "POST", corps, qui);
+  const paye = { prestation: "Coupe + barbe", detail: "Dégradé à blanc", moyen: "especes", montant: 19.5 };
+  assert.equal((await valider(passage.code, paye, AUTRE)).statut, 404);
+  assert.equal((await valider(r.code, paye, MOI)).code, "tot");
+  assert.equal((await valider(passage.code, { ...paye, moyen: "troc" }, MOI)).code, "moyen");
+  assert.equal((await valider(passage.code, { ...paye, montant: -5 }, MOI)).code, "montant");
+  assert.equal((await valider(passage.code, paye, MOI)).statut, 200);
+  const recettes = (qui) => appel(`/admin/recettes?du=${auj}&au=${auj}`, "GET", undefined, qui);
+  assert.deepEqual((await recettes(MOI)).lignes.map((x) => [x.realise, x.moyen, x.montant]), [["Coupe + barbe", "especes", 1950]]);
+  assert.equal((await recettes(SALON)).lignes.length, 1);
+  assert.equal((await recettes(AUTRE)).lignes.length, 0);
+  assert.equal((await appel("/admin/rdv/" + passage.code, "DELETE", undefined, SALON)).code, "valide");
+  const paul = (await appel("/admin/clients", "GET", undefined, MOI)).clients.find((x) => x.nom === "Paul");
+  assert.deepEqual([paul.visites, paul.coupe], [1, "Dégradé à blanc"]);
+  assert.equal((await valider(passage.code, { absent: true }, MOI)).statut, 200); // correction
+  assert.equal((await recettes(MOI)).lignes.length, 0);
+  assert.equal((await valider(passage.code, { ...paye, moyen: "offert" }, MOI)).statut, 200);
+  assert.equal((await recettes(MOI)).lignes[0].montant, 0);
 
   // Annulation : le créneau revient
   assert.equal((await appel("/rdv/" + r.code, "DELETE")).annule, "client");

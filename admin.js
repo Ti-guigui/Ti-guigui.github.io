@@ -204,7 +204,9 @@
     await loadContent();
     $("#login").hidden = true;
     $("#app").hidden = false;
-    if (!visibleTabs().some((t) => t.id === state.tab)) state.tab = "accueil";
+    if (!visibleTabs().some((t) => t.id === state.tab)) state.tab = visibleTabs()[0].id;
+    agenda.barber = null;
+    $(".actions").hidden = isProvider(); // rien à publier
     renderTabs();
     render();
   }
@@ -282,7 +284,10 @@
   }
 
   async function loadContent() {
-    const f = await getFile("content.json");
+    // Un prestataire lit la version publiée, sans passer par GitHub
+    const f = isProvider()
+      ? { text: await (await fetch("content.json", { cache: "no-cache" })).text(), sha: null }
+      : await getFile("content.json");
     state.content = JSON.parse(f.text);
     state.content.rendezvous = Object.assign({ actif: false, delaiMinutes: 60, joursMax: 30 }, state.content.rendezvous);
     state.sha = f.sha;
@@ -605,7 +610,9 @@
   // ---------- Onglets ----------
   const TABS = [
     { id: "accueil", label: "Tableau de bord", icon: "fa-gauge", render: renderDashboard },
-    { id: "rendezvous", label: "Rendez-vous", icon: "fa-calendar-check", render: renderRendezVous },
+    { id: "rendezvous", label: "Rendez-vous", icon: "fa-calendar-check", render: renderRendezVous, pro: true },
+    { id: "clients", label: "Clients", icon: "fa-address-book", render: renderClients, pro: true },
+    { id: "recettes", label: "Recettes", icon: "fa-euro-sign", render: renderRecettes, pro: true },
     { id: "salon", label: "Infos du salon", icon: "fa-store", render: renderSalon },
     { id: "horaires", label: "Horaires", icon: "fa-clock", render: renderHoraires },
     { id: "prestations", label: "Tarifs", icon: "fa-tag", render: renderPrestations },
@@ -614,9 +621,11 @@
     { id: "textes", label: "Textes & atouts", icon: "fa-pen-nib", render: renderTextes },
     { id: "fichiers", label: "Fichiers avancés", icon: "fa-code", render: renderFichiers },
     { id: "comptes", label: "Comptes", icon: "fa-user-shield", render: renderComptes, show: () => state.user && state.user.role === "owner" },
-    { id: "moncompte", label: "Mon compte", icon: "fa-user", render: renderMonCompte, show: () => !!state.user },
+    { id: "moncompte", label: "Mon compte", icon: "fa-user", render: renderMonCompte, show: () => !!state.user, pro: true },
   ];
-  const visibleTabs = () => TABS.filter((t) => !t.show || t.show());
+  // Un prestataire n'a que ses onglets (pro) ; le serveur lui refuse aussi tout le reste
+  const isProvider = () => !!state.user && state.user.role === "prestataire";
+  const visibleTabs = () => TABS.filter((t) => (isProvider() ? t.pro : !t.show || t.show()));
 
   function renderTabs() {
     const nav = $("#tabs");
@@ -630,7 +639,7 @@
   }
 
   function render() {
-    const tab = visibleTabs().find((t) => t.id === state.tab) || TABS[0];
+    const tab = visibleTabs().find((t) => t.id === state.tab) || visibleTabs()[0];
     $("#panel-title").textContent = tab.label;
     const panel = $("#panel");
     const scroll = window.scrollY;
@@ -681,7 +690,7 @@
   const longDay = (date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(date));
   const barberId = (m) => m.id || m.nom;
   const barberName = (id) => (state.content.equipe.find((m) => barberId(m) === id) || { nom: id }).nom;
-  const agenda = { date: null, timer: 0 };
+  const agenda = { date: null, barber: null, timer: 0 };
 
   function renderRendezVous() {
     const c = state.content;
@@ -701,7 +710,7 @@
         field("Réservation possible jusqu'à (jours)", c.rendezvous, "joursMax", { type: "number", min: 1, max: 180, help: "Les horaires et la durée des prestations se règlent dans « Horaires » et « Tarifs »." })));
 
     if (!state.session) {
-      box.append(card("Agenda", "Pour voir les rendez-vous, connectez-vous avec votre identifiant et votre mot de passe plutôt qu'avec la clé GitHub."), settings);
+      box.append(needsLogin(), settings);
       return box;
     }
     agenda.date = agenda.date || today();
@@ -710,6 +719,7 @@
     const dateInput = h("input", { type: "date", "aria-label": "Jour affiché", onchange: () => { if (dateInput.value) go(dateInput.value); } });
     const dayTitle = h("h2", { class: "agenda-day" });
     const dayList = h("ul", { class: "agenda" });
+    const waiting = h("div", { class: "agenda-bar waiting" });
     const recentList = h("ul", { class: "agenda" });
     const absenceList = h("ul", { class: "agenda" });
     const empty = (text) => h("li", { class: "muted" }, text);
@@ -725,9 +735,14 @@
         h("strong", {}, r.nom),
         h("span", {}, [r.prestation, several ? barberName(r.barbier) : "", r.source === "salon" ? "noté par le salon" : ""].filter(Boolean).join(" · ")),
         r.note ? h("span", {}, `« ${r.note} »`) : null),
-      r.annule ? h("span", { class: "badge" }, r.annule === "client" ? "Annulé par le client" : "Annulé par le salon") : [
-        r.tel ? h("a", { class: "btn btn-ghost btn-small", href: `tel:${r.tel}` }, icon("fa-phone"), ` ${r.tel.replace(/^\+33(\d)/, "0$1").replace(/(\d\d)(?=\d)/g, "$1 ")}`) : null,
-        h("button", { type: "button", class: "icon-btn danger", title: "Annuler", "aria-label": `Annuler le rendez-vous de ${r.nom}`, onclick: () => cancel(r) }, icon("fa-xmark")),
+      r.annule && r.annule !== "absent" ? h("span", { class: "badge" }, r.annule === "client" ? "Annulé par le client" : "Annulé par le salon")
+      : r.valide || r.annule ? [
+        h("span", { class: r.valide ? "badge badge-ok" : "badge" }, r.valide ? `${r.realise}, ${euros(r.montant)}, ${paymentName(r.moyen).toLowerCase()}` : "Absent"),
+        h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => openValidation(r, load) }, "Corriger"),
+      ] : [
+        r.tel ? phoneLink(r.tel) : null,
+        r.commence && !withDate ? h("button", { type: "button", class: "btn btn-small", onclick: () => openValidation(r, load) }, icon("fa-check"), " Valider") : null,
+        isProvider() ? null : h("button", { type: "button", class: "icon-btn danger", title: "Annuler", "aria-label": `Annuler le rendez-vous de ${r.nom}`, onclick: () => cancel(r) }, icon("fa-xmark")),
       ]);
 
     async function load() {
@@ -735,15 +750,17 @@
       dateInput.value = date;
       dayTitle.textContent = longDay(date);
       try {
-        const data = await rdvApi(`/admin/rdv?du=${date}`);
+        const data = await rdvApi(`/admin/rdv?du=${date}&${barberQuery()}`);
         if (date !== agenda.date) return;
         dayList.replaceChildren(...(data.rdv.length ? data.rdv.map((r) => row(r)) : [empty("Aucun rendez-vous ce jour-là.")]));
+        waiting.replaceChildren(...(data.attente.length ? [h("span", {}, "Clients à valider :"), ...data.attente.map((w) =>
+          h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => go(w.date) }, `${longDay(w.date)} (${w.n})`))] : []));
         recentList.replaceChildren(...(data.recents.length ? data.recents.map((r) => row(r, true)) : [empty("Aucune réservation en ligne à venir.")]));
         absenceList.replaceChildren(...(data.absences.length ? data.absences.map((a) => h("li", {},
           h("div", { class: "who" },
             h("strong", {}, a.du === a.au ? longDay(a.du) : `Du ${longDay(a.du)} au ${longDay(a.au)}`),
             h("span", {}, [a.fin === "24:00" ? "Toute la journée" : `De ${a.debut} à ${a.fin}`, a.barbier ? barberName(a.barbier) : several ? "Tout le salon" : "", a.motif].filter(Boolean).join(" · "))),
-          h("button", { type: "button", class: "icon-btn danger", title: "Supprimer", "aria-label": "Supprimer cette absence", onclick: async () => {
+          isProvider() ? null : h("button", { type: "button", class: "icon-btn danger", title: "Supprimer", "aria-label": "Supprimer cette absence", onclick: async () => {
             if (!confirm("Supprimer cette absence ? Les créneaux seront de nouveau proposés.")) return;
             try { await rdvApi(`/admin/absences/${a.id}`, { method: "DELETE" }); load(); } catch (err) { toast(err.message, "error"); }
           } }, icon("fa-trash")))) : [empty("Aucune absence prévue.")]));
@@ -767,15 +784,16 @@
       btn.disabled = false;
     });
     // Champs hors content.json : ils ne doivent pas proposer de « Publier »
-    const barbers = (obj, all) => (several ? field("Barbier", obj, "barbier", { type: "select", options: [["", all], ...c.equipe.map((m) => [barberId(m), m.nom])] }) : null);
+    const barbers = (obj, all) => (several && !isProvider() ? field("Barbier", obj, "barbier", { type: "select", options: [["", all], ...c.equipe.map((m) => [barberId(m), m.nom])] }) : null);
 
-    const r = { date: agenda.date, heure: "", prestation: c.prestations[0] ? c.prestations[0].nom : "", barbier: "", nom: "", telephone: "", note: "" };
+    const nowParis = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date());
+    const r = { date: agenda.date, heure: agenda.date === today() ? nowParis : "", prestation: c.prestations[0] ? c.prestations[0].nom : "", barbier: "", nom: "", telephone: "", note: "" };
     const addForm = h("form", { class: "form-row" },
       field("Jour", r, "date", { type: "date", min: today() }),
-      field("Heure", r, "heure", { type: "time", step: 300 }),
+      field("Heure", r, "heure", { type: "time" }),
       field("Prestation", r, "prestation", { type: "select", options: c.prestations.map((p) => [p.nom, `${p.nom} (${p.duree || 30} min)`]) }),
       barbers(r, "Peu importe"),
-      field("Nom du client", r, "nom"),
+      field("Nom du client (facultatif)", r, "nom", { placeholder: "Client de passage" }),
       field("Téléphone (facultatif)", r, "telephone", { type: "tel" }),
       field("Note (facultatif)", r, "note"),
       h("button", { type: "submit", class: "btn" }, icon("fa-plus"), " Ajouter le rendez-vous"));
@@ -802,12 +820,173 @@
           h("button", { type: "button", class: "icon-btn", title: "Jour précédent", "aria-label": "Jour précédent", onclick: () => go(addDays(agenda.date, -1)) }, icon("fa-chevron-left")),
           h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => go(today()) }, "Aujourd'hui"),
           h("button", { type: "button", class: "icon-btn", title: "Jour suivant", "aria-label": "Jour suivant", onclick: () => go(addDays(agenda.date, 1)) }, icon("fa-chevron-right")),
-          dateInput),
-        dayList),
+          dateInput, barberFilter(load)),
+        waiting, dayList),
       card("Dernières réservations en ligne", "Les plus récentes d'abord. La page se met à jour toute seule chaque minute.", recentList),
-      card("Ajouter un rendez-vous", "Pour un client qui appelle ou qui passe au salon. Le créneau n'est plus proposé en ligne.", addForm),
-      card("Absences et pauses", "Congés, jour férié, pause déjeuner : ces heures ne sont plus proposées. Sur plusieurs jours, les heures s'appliquent à chaque jour.", absenceList, absForm),
-      settings);
+      card("Ajouter un rendez-vous", "Pour un client qui appelle ou qui passe sans rendez-vous. Le créneau n'est plus proposé en ligne.", addForm),
+      card("Absences et pauses", "Congés, jour férié, pause déjeuner : ces heures ne sont plus proposées. Sur plusieurs jours, les heures s'appliquent à chaque jour.", absenceList, isProvider() ? null : absForm));
+    if (!isProvider()) box.append(settings);
+    load();
+    return box;
+  }
+
+  // --- Validation d'un client : ce qui a été fait et payé ---
+  const PAYMENTS = [["especes", "Espèces"], ["carte", "Carte"], ["cheque", "Chèque"], ["autre", "Autre"], ["offert", "Offert"]];
+  const paymentName = (id) => (PAYMENTS.find(([k]) => k === id) || ["", id])[1];
+  const euros = (cents) => (cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+  const priceOf = (name) => {
+    const p = state.content.prestations.find((x) => x.nom === name);
+    return p ? parseFloat(String(p.prix).replace(",", ".").replace(/[^\d.]/g, "")) || 0 : 0;
+  };
+
+  function openValidation(r, done) {
+    const names = state.content.prestations.map((p) => p.nom);
+    const first = r.realise || (names.includes(r.prestation) ? r.prestation : names[0]);
+    const service = h("select", { id: "v-service" }, names.map((n) => h("option", { value: n }, n)));
+    service.value = first;
+    const amount = h("input", { id: "v-amount", type: "number", inputmode: "decimal", min: 0, max: 1000, step: "0.01", required: true, value: r.valide ? r.montant / 100 : priceOf(first) });
+    service.addEventListener("change", () => { amount.value = priceOf(service.value); });
+    const detail = h("input", { id: "v-detail", type: "text", maxlength: 200, value: r.detail || "", placeholder: "Dégradé à blanc, 3 mm dessus…" });
+    const error = h("p", { class: "error", role: "alert" });
+    const pays = h("div", { class: "pay-choice" }, PAYMENTS.map(([id, label]) => h("label", { class: "check" },
+      h("input", { type: "radio", name: "v-pay", value: id, checked: r.moyen === id }), label)));
+    const save = async (body) => {
+      const buttons = [...dialog.querySelectorAll("button")];
+      buttons.forEach((b) => (b.disabled = true));
+      try {
+        await rdvApi(`/admin/rdv/${r.id}/valider`, { body });
+        dialog.close();
+        toast(body.absent ? "Client noté absent." : "Client validé.", "ok");
+        done();
+      } catch (err) {
+        error.textContent = err.message;
+        buttons.forEach((b) => (b.disabled = false));
+      }
+    };
+    const form = h("form", { class: "stack" },
+      h("div", { class: "field" }, h("label", { for: "v-service" }, "Coupe réalisée"), service),
+      h("div", { class: "field" }, h("label", { for: "v-detail" }, "Détail de la coupe (facultatif)"), detail),
+      h("fieldset", { class: "field" }, h("legend", {}, "Payé par"), pays),
+      h("div", { class: "field" }, h("label", { for: "v-amount" }, "Montant payé (€)"), amount),
+      error,
+      h("div", { class: "crop-actions" },
+        r.annule === "absent" ? null : h("button", { type: "button", class: "btn btn-small btn-ghost", onclick: () => save({ absent: true }) }, "Client absent"),
+        h("button", { type: "button", class: "btn btn-small btn-ghost", onclick: () => dialog.close() }, "Fermer"),
+        h("button", { type: "submit", class: "btn btn-small" }, icon("fa-check"), " Valider")));
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pay = form.querySelector("[name=v-pay]:checked");
+      if (!pay) { error.textContent = "Choisissez le moyen de paiement."; return; }
+      save({ prestation: service.value, detail: detail.value, moyen: pay.value, montant: Number(amount.value) });
+    });
+    const dialog = h("dialog", { class: "crop", "aria-labelledby": "v-title" },
+      h("h2", { id: "v-title" }, r.nom || "Client"), h("p", { class: "muted" }, `${longDay(r.date)} à ${r.debut}, ${r.prestation}`), form);
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  // Barbier affiché : le sien pour un prestataire (le serveur l'impose), au choix pour le gérant
+  const myBarber = () => {
+    const u = state.user || {};
+    const m = state.content.equipe.find((x) => barberId(x) === (u.barbier || u.login));
+    return m ? barberId(m) : "";
+  };
+  function barberFilter(onChange) {
+    if (agenda.barber === null) agenda.barber = myBarber();
+    if (isProvider() || state.content.equipe.length < 2) return null;
+    const select = h("select", { class: "barber-filter", "aria-label": "Barbier affiché", onchange: () => { agenda.barber = select.value; onChange(); } },
+      h("option", { value: "" }, "Tous les barbiers"), state.content.equipe.map((m) => h("option", { value: barberId(m) }, m.nom)));
+    select.value = agenda.barber;
+    return select;
+  }
+  const barberQuery = () => `barbier=${encodeURIComponent(isProvider() ? "" : agenda.barber || "")}`;
+  const phoneLink = (tel) => h("a", { class: "btn btn-ghost btn-small", href: `tel:${tel}` }, icon("fa-phone"),
+    ` ${tel.replace(/^\+33(\d)/, "0$1").replace(/(\d\d)(?=\d)/g, "$1 ")}`);
+  const needsLogin = () => card("Connexion par mot de passe", "Pour ouvrir cet onglet, connectez-vous avec votre identifiant et votre mot de passe plutôt qu'avec la clé GitHub.");
+
+  // --- Clients ---
+  function renderClients() {
+    if (!state.session) return needsLogin();
+    const list = h("ul", { class: "agenda" }, h("li", { class: "muted" }, "Chargement…"));
+    const search = h("input", { type: "text", placeholder: "Nom ou téléphone", "aria-label": "Rechercher un client", oninput: () => draw() });
+    let clients = [];
+    const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const draw = () => {
+      const q = plain(search.value.trim());
+      const digits = q.replace(/\D/g, "").replace(/^0/, "");
+      const shown = clients.filter((c) => !q || plain(c.nom).includes(q) || (digits.length > 2 && c.tel.includes(digits)));
+      list.replaceChildren(...(shown.length ? shown.map((c) => h("li", {},
+        h("div", { class: "who" }, h("strong", {}, c.nom),
+          h("span", {}, [
+            c.visites ? `${c.visites} visite${c.visites > 1 ? "s" : ""}, la dernière le ${longDay(c.derniere)}` : "Pas encore venu",
+            c.prestations ? c.prestations.replace(/,/g, ", ") : "",
+            c.absences ? `absent ${c.absences} fois` : "",
+            c.prochaine ? `prochain rendez-vous le ${longDay(c.prochaine)}` : "",
+          ].filter(Boolean).join(" · ")),
+          c.coupe ? h("span", {}, `Dernière coupe : ${c.coupe}`) : null),
+        c.tel ? phoneLink(c.tel) : null)) : [h("li", { class: "muted" }, q ? "Aucun client ne correspond." : "Aucun client pour le moment.")]));
+    };
+    const load = () => rdvApi(`/admin/clients?${barberQuery()}`).then((r) => { clients = r.clients; draw(); })
+      .catch((err) => list.replaceChildren(h("li", { class: "error" }, err.message)));
+    const box = card(isProvider() ? "Mes clients" : "Clients", "Les clients des 90 derniers jours et ceux qui ont rendez-vous. Leurs coordonnées sont ensuite effacées.",
+      h("div", { class: "agenda-bar" }, search, barberFilter(load)), list);
+    load();
+    return box;
+  }
+
+  // --- Recettes ---
+  function renderRecettes() {
+    if (!state.session) return needsLogin();
+    const t = today();
+    const monday = addDays(t, -((new Date(t).getUTCDay() + 6) % 7));
+    const lastMonth = addDays(`${t.slice(0, 7)}-01`, -1);
+    const periods = [["Aujourd'hui", t, t], ["Cette semaine", monday, addDays(monday, 6)], ["Ce mois-ci", `${t.slice(0, 7)}-01`, t], ["Mois dernier", `${lastMonth.slice(0, 7)}-01`, lastMonth]];
+    const from = h("input", { type: "date", "aria-label": "Du", value: t, onchange: () => load() });
+    const to = h("input", { type: "date", "aria-label": "Au", value: t, onchange: () => load() });
+    const out = h("div", { class: "stack" });
+    let n = 0;
+
+    const table = (caption, rows) => h("table", { class: "totals" }, h("caption", {}, caption),
+      h("tbody", {}, rows.map(([label, count, sum]) => h("tr", {}, h("th", { scope: "row" }, label), h("td", {}, `${count} client${count > 1 ? "s" : ""}`), h("td", {}, euros(sum))))));
+    const group = (rows, key, name) => {
+      const totals = new Map();
+      rows.forEach((r) => { const v = totals.get(r[key]) || [0, 0]; totals.set(r[key], [v[0] + 1, v[1] + r.montant]); });
+      return [...totals].map(([k, v]) => [name(k), ...v]);
+    };
+    // Excel français : point-virgule, virgule décimale ; l'apostrophe neutralise un nom qui commence comme une formule
+    const cell = (v) => `"${String(v).replace(/^([=+\-@\t])/, "'$1").replace(/"/g, '""')}"`;
+    function csv(rows) {
+      const lines = [["Date", "Heure", "Barbier", "Client", "Coupe réalisée", "Détail", "Moyen de paiement", "Montant"], ...rows.map((r) =>
+        [r.date, r.debut, barberName(r.barbier), r.nom, r.realise, r.detail, paymentName(r.moyen), (r.montant / 100).toFixed(2).replace(".", ",")])];
+      const a = h("a", { href: URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(cell).join(";")).join("\r\n")], { type: "text/csv" })), download: `recettes-${from.value}-${to.value}.csv` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    async function load() {
+      if (!from.value || !to.value) return;
+      const mine = ++n;
+      try {
+        const r = await rdvApi(`/admin/recettes?du=${from.value}&au=${to.value}&${barberQuery()}`);
+        if (mine !== n) return;
+        const total = r.lignes.reduce((s, x) => s + x.montant, 0);
+        out.replaceChildren(
+          h("p", { class: "total" }, h("strong", {}, euros(total)), ` pour ${r.lignes.length} client${r.lignes.length > 1 ? "s" : ""}`),
+          ...(r.attente ? [h("p", { class: "muted" }, `${r.attente} rendez-vous de cette période ${r.attente > 1 ? "restent" : "reste"} à valider et ne ${r.attente > 1 ? "comptent" : "compte"} pas encore.`)] : []),
+          ...(r.lignes.length ? [
+            table("Par moyen de paiement", group(r.lignes, "moyen", paymentName)),
+            ...(isProvider() || agenda.barber ? [] : [table("Par barbier", group(r.lignes, "barbier", barberName))]),
+            table("Par prestation", group(r.lignes, "realise", (x) => x)),
+            h("button", { type: "button", class: "btn btn-ghost btn-small add-btn", onclick: () => csv(r.lignes) }, icon("fa-download"), " Télécharger le détail (Excel)"),
+          ] : []));
+      } catch (err) {
+        if (mine === n) out.replaceChildren(h("p", { class: "error" }, err.message));
+      }
+    }
+    const box = card(isProvider() ? "Mes recettes" : "Recettes", "Calculées à partir des clients validés. C'est un suivi interne : il ne remplace pas la caisse du salon.",
+      h("div", { class: "agenda-bar" }, periods.map(([label, a, b]) => h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => { from.value = a; to.value = b; load(); } }, label))),
+      h("div", { class: "agenda-bar" }, from, h("span", { class: "muted" }, "au"), to, barberFilter(load)), out);
     load();
     return box;
   }
@@ -988,9 +1167,30 @@
   }
 
   // --- Comptes (propriétaire) ---
+  const ROLES = [["prestataire", "Prestataire (son planning, ses clients)"], ["admin", "Administrateur (tout, sauf les comptes)"], ["owner", "Propriétaire (tout)"]];
   function renderComptes() {
     const box = h("div", { class: "stack" });
     const list = h("ul", { class: "accounts" }, h("li", { class: "muted" }, "Chargement…"));
+
+    // Rôle et barbier d'un compte existant, enregistrés dès le changement
+    const barberOptions = [["", "Aucun barbier"], ...state.content.equipe.map((m) => [barberId(m), m.nom])];
+    const picker = (label, options, value, onChange) => {
+      const s = h("select", { "aria-label": label, onchange: () => onChange(s.value) }, options.map(([v, l]) => h("option", { value: v }, l)));
+      s.value = value;
+      return s;
+    };
+    const rights = (a, me) => {
+      const save = async (change) => {
+        try {
+          await api(`/accounts/${encodeURIComponent(a.login)}`, { method: "PUT", body: { role: a.role, barbier: a.barbier || "", ...change } });
+          toast("Droits enregistrés.", "ok");
+        } catch (err) { toast(err.message, "error"); }
+        load();
+      };
+      return h("div", { class: "rights" },
+        me ? h("span", { class: "badge" }, "Propriétaire") : picker(`Rôle de ${a.login}`, ROLES, a.role, (role) => save({ role })),
+        picker(`Barbier lié à ${a.login}`, barberOptions, a.barbier || "", (barbier) => save({ barbier })));
+    };
 
     const load = () => api("/accounts").then((r) => {
       list.innerHTML = "";
@@ -1000,7 +1200,7 @@
           h("div", { class: "who" },
             h("strong", {}, a.name ? `${a.name} (${a.login})` : a.login),
             h("span", {}, a.email)),
-          h("span", { class: "badge" }, a.role === "owner" ? "Propriétaire" : "Administrateur"),
+          rights(a, me),
           me ? h("span", { class: "muted" }, "Vous") : [
             h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: async (e) => {
               const b = e.currentTarget;
@@ -1019,13 +1219,14 @@
     }).catch((err) => { list.innerHTML = ""; list.append(h("li", { class: "error" }, explain(err))); });
     load();
 
-    const f = { name: "", login: "", email: "", role: "admin" };
+    const f = { name: "", login: "", email: "", role: "prestataire", barbier: "" };
     const add = h("button", { type: "submit", class: "btn" }, icon("fa-user-plus"), " Ajouter et envoyer l'invitation");
     const form = h("form", { class: "form-row" },
       field("Prénom ou nom (facultatif)", f, "name", { placeholder: "Ex. : Moise" }),
       field("Identifiant", f, "login", { placeholder: "Ex. : moise", help: "Minuscules, chiffres, point ou tiret." }),
       field("E-mail", f, "email", { type: "email", placeholder: "prenom@exemple.fr" }),
-      field("Rôle", f, "role", { type: "select", options: [["admin", "Administrateur (modifie le site)"], ["owner", "Propriétaire (gère aussi les comptes)"]] }),
+      field("Rôle", f, "role", { type: "select", options: ROLES }),
+      field("Barbier lié au compte", f, "barbier", { type: "select", options: barberOptions, help: "Obligatoire pour un prestataire : c'est son planning qui s'affiche." }),
       add);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1041,7 +1242,7 @@
     });
 
     box.append(
-      card("Personnes qui peuvent modifier le site",
+      card("Comptes",
         "Chaque personne a son identifiant et son propre mot de passe. Supprimer un compte coupe son accès immédiatement.", list),
       card("Ajouter une personne",
         "La personne reçoit un e-mail avec un lien pour choisir son mot de passe, puis se connecte avec son identifiant ou son e-mail.", form));
@@ -1078,7 +1279,7 @@
       card("Mon compte", null,
         h("ul", { class: "accounts" }, h("li", {},
           h("div", { class: "who" }, h("strong", {}, u.name ? `${u.name} (${u.login})` : u.login), h("span", {}, u.email)),
-          h("span", { class: "badge" }, u.role === "owner" ? "Propriétaire" : "Administrateur")))),
+          h("span", { class: "badge" }, ROLES.find(([k]) => k === u.role)[1].split(" (")[0])))),
       card("Changer mon mot de passe", "Mot de passe oublié ? Déconnectez-vous puis utilisez « Mot de passe oublié » sur la page de connexion.", form));
     return box;
   }
