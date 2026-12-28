@@ -6,13 +6,13 @@
   <title>Star Barbershop — Barbier à Mourmelon-le-Grand</title>
 
   <!-- SEO -->
-  <meta name="description" content="Star Barbershop à Mourmelon-le-Grand : coupes, tailles de barbe et rasage par des barbiers expérimentés. Note 4,9/5 sur Google (227 avis). Réservez en ligne via Salonkee.">
+  <meta name="description" content="Star Barbershop à Mourmelon-le-Grand : coupes, tailles de barbe et rasage par des barbiers expérimentés. Note 4,9/5 sur Google (227 avis). Réservez en ligne.">
   <link rel="canonical" href="https://www.starbarbershop.fr/">
   <meta name="theme-color" content="#0c0c0d">
 
   <!-- Open Graph (aperçu de partage) -->
   <meta property="og:title" content="Star Barbershop — Barbier à Mourmelon-le-Grand">
-  <meta property="og:description" content="Coupes, barbe et rasage dans une ambiance chic et conviviale. Note 4,9/5 sur Google. Réservation en ligne via Salonkee.">
+  <meta property="og:description" content="Coupes, barbe et rasage dans une ambiance chic et conviviale. Note 4,9/5 sur Google. Réservation en ligne.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.starbarbershop.fr/">
   <meta property="og:image" content="https://www.starbarbershop.fr/image/hero.jpg">
@@ -117,7 +117,7 @@
 
     <div class="hero-actions">
       <a href="https://salonkee.fr/salon/star-barbershop?lang=fr" data-c-href="reservation"
-         target="_blank" rel="noopener" class="btn">
+         target="_blank" rel="noopener" class="btn" data-c="boutonReserver" data-c-icon="before">
         <i class="fa-solid fa-calendar-check"></i> Réserver via Salonkee
       </a>
       <a href="#infos" class="btn btn-ghost">
@@ -326,15 +326,14 @@
   <div class="cta-inner">
     <span class="eyebrow">Réservation</span>
     <h2>Réservez votre créneau</h2>
-    <p>En quelques clics sur Salonkee, choisissez votre barbier et votre horaire. Vous pouvez aussi nous appeler directement.</p>
+    <p data-c="texteReservation">En quelques clics sur Salonkee, choisissez votre barbier et votre horaire. Vous pouvez aussi nous appeler directement.</p>
 
-    <!-- Emplacement d'un éventuel widget de réservation Salonkee intégré à la page.
-         Si Salonkee fournit un code à intégrer pour ton salon, colle-le
-         à la place de ce commentaire. Les boutons ci-dessous restent en secours. -->
+    <!-- Le bouton mène à Salonkee, ou à rendez-vous.html quand la réservation sur le site
+         est activée dans l'espace admin (onglet Rendez-vous). -->
 
     <div class="cta-actions">
       <a href="https://salonkee.fr/salon/star-barbershop?lang=fr" data-c-href="reservation"
-         target="_blank" rel="noopener" class="btn">
+         target="_blank" rel="noopener" class="btn" data-c="boutonReserver" data-c-icon="before">
         <i class="fa-solid fa-calendar-check"></i> Réserver via Salonkee
       </a>
       <a href="tel:+33982332702" class="btn btn-ghost" data-c-href="tel" data-c="telephone" data-c-icon="before">
