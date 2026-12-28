@@ -73,17 +73,17 @@
     {
       "nom": "Coupe",
       "prix": "15€",
-      "duree": 30
+      "duree": 15
     },
     {
       "nom": "Taille de barbe",
       "prix": "10€",
-      "duree": 20
+      "duree": 15
     },
     {
       "nom": "Coupe + barbe",
       "prix": "20€",
-      "duree": 45
+      "duree": 30
     },
     {
       "nom": "Soin visage",
@@ -93,22 +93,22 @@
     {
       "nom": "Coupe enfant",
       "prix": "13€",
-      "duree": 30
+      "duree": 15
     },
     {
       "nom": "Buzz cut",
       "prix": "13€",
-      "duree": 20
+      "duree": 15
     },
     {
       "nom": "Rasage",
       "prix": "10€",
-      "duree": 20
+      "duree": 15
     },
     {
       "nom": "Taper",
       "prix": "15€",
-      "duree": 30
+      "duree": 15
     }
   ],
   "atouts": [
