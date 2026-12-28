@@ -753,7 +753,7 @@
         const data = await rdvApi(`/admin/rdv?du=${date}&${barberQuery()}`);
         if (date !== agenda.date) return;
         dayList.replaceChildren(...(data.rdv.length ? data.rdv.map((r) => row(r)) : [empty("Aucun rendez-vous ce jour-là.")]));
-        waiting.replaceChildren(...(data.attente.length ? [h("span", {}, "Clients à valider :"), ...data.attente.map((w) =>
+        waiting.replaceChildren(...((data.attente || []).length ? [h("span", {}, "Clients à valider :"), ...data.attente.map((w) =>
           h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => go(w.date) }, `${longDay(w.date)} (${w.n})`))] : []));
         recentList.replaceChildren(...(data.recents.length ? data.recents.map((r) => row(r, true)) : [empty("Aucune réservation en ligne à venir.")]));
         absenceList.replaceChildren(...(data.absences.length ? data.absences.map((a) => h("li", {},
@@ -1169,6 +1169,8 @@
   // --- Comptes (propriétaire) ---
   const ROLES = [["prestataire", "Prestataire (son planning, ses clients)"], ["admin", "Administrateur (tout, sauf les comptes)"], ["owner", "Propriétaire (tout)"]];
   function renderComptes() {
+    // Un serveur de connexion pas encore à jour ferait d'un prestataire un administrateur
+    if (!("barbier" in state.user)) return card("Comptes", "Le serveur de connexion doit être mis à jour avant de gérer les comptes ici.");
     const box = h("div", { class: "stack" });
     const list = h("ul", { class: "accounts" }, h("li", { class: "muted" }, "Chargement…"));
 
