@@ -99,6 +99,9 @@
       c.photosSalon.filter((p) => p.photo).map((p) => pictureHtml(p.photo, p.alt || `Le salon ${c.salon.nom}`, p.webp, p.cadrage)).join(""),
   };
 
+  // Réservation sur le site (rendez-vous.html) si elle est activée dans l'espace admin, sinon Salonkee
+  const enLigne = (c) => !!(c.rendezvous && c.rendezvous.actif);
+
   function computed(c) {
     const s = c.salon;
     const openDays = c.horaires.filter((h) => !h.ferme).length;
@@ -121,6 +124,10 @@
       nbPrestations: String(c.prestations.length),
       joursCourt: `${openDays}j/7`,
       joursLabel: openDays === 7 ? "Ouvert toute la semaine" : "Jours d'ouverture",
+      boutonReserver: enLigne(c) ? "Réserver en ligne" : "Réserver via Salonkee",
+      texteReservation: enLigne(c)
+        ? "Choisissez votre prestation et votre horaire en quelques clics. Vous pouvez aussi nous appeler directement."
+        : "En quelques clics sur Salonkee, choisissez votre barbier et votre horaire. Vous pouvez aussi nous appeler directement.",
       joursLong: openDays === 7 ? "Ouvert 7 jours sur 7" : `Ouvert ${openDays} jours sur 7`,
     };
   }
@@ -147,12 +154,14 @@
     const hrefs = {
       tel: telHref(s.telephone),
       mailto: "mailto:" + s.email,
-      reservation: s.lienReservation,
+      reservation: enLigne(c) ? "rendez-vous.html" : s.lienReservation,
       maps: mapsUrl(s),
     };
     document.querySelectorAll("[data-c-href]").forEach((el) => {
       const h = hrefs[el.dataset.cHref];
       if (h) el.setAttribute("href", h);
+      // La page du site s'ouvre dans le même onglet, Salonkee dans un nouveau
+      if (el.dataset.cHref === "reservation" && enLigne(c)) el.removeAttribute("target");
     });
 
     document.querySelectorAll("[data-c-list]").forEach((el) => {

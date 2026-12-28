@@ -20,6 +20,11 @@
     "nombre": 317,
     "texte": "Merci à tous nos clients pour leur confiance et leurs retours. Passez au salon et laissez-nous, vous aussi, votre avis sur Google."
   },
+  "rendezvous": {
+    "actif": false,
+    "delaiMinutes": 60,
+    "joursMax": 30
+  },
   "horaires": [
     {
       "jour": "Lundi",
@@ -67,35 +72,43 @@
   "prestations": [
     {
       "nom": "Coupe",
-      "prix": "15€"
+      "prix": "15€",
+      "duree": 15
     },
     {
       "nom": "Taille de barbe",
-      "prix": "10€"
+      "prix": "10€",
+      "duree": 15
     },
     {
       "nom": "Coupe + barbe",
-      "prix": "20€"
+      "prix": "20€",
+      "duree": 30
     },
     {
       "nom": "Soin visage",
-      "prix": "15€"
+      "prix": "15€",
+      "duree": 30
     },
     {
       "nom": "Coupe enfant",
-      "prix": "13€"
+      "prix": "13€",
+      "duree": 15
     },
     {
       "nom": "Buzz cut",
-      "prix": "13€"
+      "prix": "13€",
+      "duree": 15
     },
     {
       "nom": "Rasage",
-      "prix": "10€"
+      "prix": "10€",
+      "duree": 15
     },
     {
       "nom": "Taper",
-      "prix": "15€"
+      "prix": "15€",
+      "duree": 15
     }
   ],
   "atouts": [
@@ -117,6 +130,7 @@
   ],
   "equipe": [
     {
+      "id": "moise",
       "nom": "Moise",
       "role": "Barbier",
       "description": "Spécialiste dégradés & styles modernes.",

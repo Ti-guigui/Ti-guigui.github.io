@@ -1,0 +1,23 @@
+name = "starbarbershop-rdv"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Pages autorisées à utiliser ce serveur.
+ALLOWED_ORIGINS = "https://www.starbarbershop.fr,https://starbarbershop.fr,https://ti-guigui.github.io"
+# Horaires, prestations, équipe et réglages : le même fichier que le site.
+CONTENT_URL = "https://www.starbarbershop.fr/content.json"
+
+# L'agenda du salon (Durable Object avec stockage SQLite, inclus dans l'offre gratuite).
+[[durable_objects.bindings]]
+name = "AGENDA"
+class_name = "Agenda"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Agenda"]
+
+# Le serveur de connexion vérifie qui est administrateur.
+[[services]]
+binding = "ADMIN"
+service = "starbarbershop-admin"

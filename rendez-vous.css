@@ -1,0 +1,265 @@
+/* =========================================================
+   PRISE DE RENDEZ-VOUS (couleurs et boutons : style.css)
+   ========================================================= */
+.rdv {
+  width: 100%;
+  max-width: 780px;
+  min-height: 70vh;
+  margin: 0 auto;
+  padding: 56px 20px 90px;
+}
+
+.rdv [hidden] { display: none; }
+
+.rdv h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
+
+.rdv-adresse {
+  margin: 10px 0 34px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.rdv-adresse a { white-space: nowrap; }
+
+.rdv h2 {
+  text-align: left;
+  font-size: 1.3rem;
+  margin-bottom: 16px;
+}
+
+.rdv h2::after { content: none; }
+
+.rdv form {
+  max-width: none;
+  gap: 0;
+}
+
+.rdv fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+.rdv-etape {
+  padding-bottom: 40px;
+}
+
+/* --- Choix : de vrais boutons radio, habillés --- */
+.rdv-choix {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.rdv-choix input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.rdv-choix > span {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.rdv-choix:hover > span { border-color: var(--gold-45); }
+
+.rdv-choix input:checked + span {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #100d02;
+  font-weight: 600;
+}
+
+.rdv-choix input:checked + span small { color: inherit; }
+
+.rdv-choix input:focus-visible + span {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.rdv-choix input:disabled + span {
+  background: none;
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+.rdv-choix small {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.rdv-prestations,
+.rdv-barbiers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rdv-prestations .rdv-choix > span { gap: 12px; }
+.rdv-prestations .nom { flex: 1; min-width: 0; }
+.rdv-prestations .nom small { display: block; }
+.rdv-prestations .prix { font-weight: 600; }
+
+/* --- Semaine et heures --- */
+.rdv-semaine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.rdv .rdv-fleche {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--gold-45);
+  border-radius: 50%;
+  background: none;
+  color: var(--gold-bright);
+  cursor: pointer;
+}
+
+.rdv .rdv-fleche:hover:not(:disabled) { background: var(--gold-12); transform: none; box-shadow: none; }
+.rdv .rdv-fleche:disabled { opacity: 0.3; cursor: default; }
+
+.rdv-jours {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rdv-jours .rdv-choix > span {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 2px;
+  line-height: 1.25;
+}
+
+.rdv-jours b { font-size: 1.15rem; font-weight: 600; }
+
+.rdv-heures { margin-top: 22px; }
+
+.rdv-heures h3 {
+  margin: 18px 0 10px;
+  font: 500 0.92rem "Poppins", sans-serif;
+  color: var(--muted);
+}
+
+.rdv-heures > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.rdv-heures .rdv-choix > span {
+  justify-content: center;
+  padding: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Coordonnées --- */
+.rdv-champs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rdv-champ { display: grid; gap: 6px; align-content: start; }
+.rdv-champ.large { grid-column: 1 / -1; }
+.rdv-champ label { font-size: 0.92rem; }
+
+.rdv-champ input {
+  width: 100%;
+  font-size: 1rem; /* 16 px : l'iPhone ne zoome pas */
+}
+
+.rdv-champ input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.rdv-champ input[aria-invalid="true"] { border-color: #e06c5a; }
+.rdv-erreur { color: #f0907f; font-size: 0.9rem; }
+.rdv-erreur:empty { display: none; }
+
+.rdv-piege { position: absolute; left: -9999px; }
+
+.rdv-resume {
+  margin: 24px 0 16px;
+  font-size: 1.05rem;
+}
+
+.rdv form button.btn { font-size: 1rem; padding: 14px 30px; border-radius: 50px; }
+.rdv form button.btn:disabled { opacity: 0.6; cursor: wait; }
+
+.rdv-mention {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* --- Messages et confirmation --- */
+.rdv-message {
+  padding: 18px 20px;
+  border: 1px solid var(--gold-25);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.rdv-message + form { margin-top: 28px; }
+.rdv-message .btn { margin-top: 14px; }
+
+.rdv-fiche {
+  padding: 32px;
+  border: 1px solid var(--gold-25);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.rdv-fiche h2 { font-size: 1.6rem; margin-bottom: 6px; }
+.rdv-fiche h2:focus { outline: none; }
+
+.rdv-fiche dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 22px;
+  margin: 22px 0;
+}
+
+.rdv-fiche dt { color: var(--muted); }
+.rdv-fiche dd { font-weight: 500; }
+.rdv-annule dd { text-decoration: line-through; }
+
+/* .btn-outline ne retire pas le dégradé doré de .btn */
+.rdv .btn-outline { background: none; }
+
+.rdv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+@media (max-width: 600px) {
+  .rdv { padding: 36px 16px 70px; }
+  .rdv-prestations, .rdv-champs { grid-template-columns: 1fr; }
+  .rdv-jours { gap: 5px; }
+  .rdv-jours small { font-size: 0.75rem; }
+  .rdv form button.btn, .rdv-actions .btn { width: 100%; }
+  .rdv-fiche { padding: 24px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rdv-choix > span { transition: none; }
+}

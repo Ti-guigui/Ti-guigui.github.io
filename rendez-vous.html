@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prendre rendez-vous — Star Barbershop</title>
+  <meta name="description" content="Réservez votre coupe ou votre barbe chez Star Barbershop à Mourmelon-le-Grand : choisissez la prestation, le jour et l'heure.">
+  <link rel="canonical" href="https://www.starbarbershop.fr/rendez-vous.html">
+  <meta name="theme-color" content="#0c0c0d">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=2">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png?v=2">
+  <link rel="icon" href="favicon.ico?v=2" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="rendez-vous.css" />
+  <script src="content.js"></script>
+</head>
+<body>
+
+<header class="header">
+  <a href="index.html"><picture><source type="image/webp" srcset="image/logo.webp"><img src="image/logo.png" alt="Star Barbershop" class="logo" width="433" height="270"></picture></a>
+
+  <div class="burger" id="burger" role="button" tabindex="0" aria-label="Ouvrir le menu" aria-expanded="false">☰</div>
+
+  <nav id="menu">
+    <a href="index.html#accueil"><i class="fa-solid fa-house"></i> Accueil</a>
+    <a href="index.html#infos"><i class="fa-solid fa-clock"></i> Horaires &amp; Tarifs</a>
+    <a href="index.html#why"><i class="fa-solid fa-star"></i> Pourquoi nous</a>
+    <a href="index.html#avis"><i class="fa-solid fa-comment-dots"></i> Avis</a>
+    <a href="index.html#equipe"><i class="fa-solid fa-user"></i> Équipe</a>
+    <a href="index.html#galerie"><i class="fa-solid fa-images"></i> Galerie</a>
+    <a href="jeux.html"><i class="fa-solid fa-gamepad"></i> Jeux</a>
+    <a href="index.html#contact"><i class="fa-solid fa-envelope"></i> Contact</a>
+    <a href="rendez-vous.html" class="nav-cta" aria-current="page"><i class="fa-solid fa-calendar-check"></i> Réserver</a>
+  </nav>
+</header>
+
+<main class="rdv">
+  <h1>Prendre rendez-vous</h1>
+  <p class="rdv-adresse"><span data-c="adresseComplete">12 rue du Maréchal Foch, 51400 Mourmelon-le-Grand</span> · <a href="tel:+33982332702" data-c-href="tel" data-c="telephone">09 82 33 27 02</a></p>
+
+  <noscript><p class="rdv-message">Pour réserver en ligne, activez JavaScript. Vous pouvez aussi appeler le salon.</p></noscript>
+  <!-- Rempli par rendez-vous.js -->
+  <div id="rdv"></div>
+</main>
+
+<footer>
+  <div class="footer-legal">
+    <h3>Informations légales</h3>
+    <div class="footer-legal-links">
+      <a href="mentions-legales.html">Mentions légales</a>
+      <a href="politique-de-confidentialite.html">Politique de confidentialité</a>
+    </div>
+  </div>
+  <p>© <span id="year">2025</span> Star Barbershop — Tous droits réservés.</p>
+</footer>
+
+<script src="script.js"></script>
+<script src="rendez-vous.js"></script>
+</body>
+</html>

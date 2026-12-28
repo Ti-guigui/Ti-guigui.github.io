@@ -23,6 +23,8 @@
   const SESSION_KEY = "adminSession";
   // Adresse du serveur de connexion (voir worker/README.md). Vide = connexion par clé GitHub uniquement.
   const AUTH_API = "https://starbarbershop-admin.memento-m0ri.workers.dev";
+  // Adresse du serveur des rendez-vous (voir worker-rdv/README.md).
+  const RDV_API = "https://starbarbershop-rdv.memento-m0ri.workers.dev";
   const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
     name: "Admin Star Barbershop",
     description: "Espace administrateur du site starbarbershop.fr (admin.html)",
@@ -117,20 +119,20 @@
   }
 
   // ---------- Serveur de connexion ----------
-  async function api(path, opts) {
+  async function api(path, opts, base) {
     opts = opts || {};
     const headers = {};
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
     if (state.session) headers.Authorization = `Bearer ${state.session}`;
     let res;
     try {
-      res = await fetch(AUTH_API + path, {
+      res = await fetch((base || AUTH_API) + path, {
         method: opts.method || (opts.body !== undefined ? "POST" : "GET"),
         headers,
         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       });
     } catch (e) {
-      throw new Error("Impossible de joindre le serveur de connexion. Vérifiez votre connexion internet.");
+      throw new Error("Impossible de joindre le serveur. Vérifiez votre connexion internet.");
     }
     let data = {};
     try { data = await res.json(); } catch (e) { /* vide */ }
@@ -282,6 +284,7 @@
   async function loadContent() {
     const f = await getFile("content.json");
     state.content = JSON.parse(f.text);
+    state.content.rendezvous = Object.assign({ actif: false, delaiMinutes: 60, joursMax: 30 }, state.content.rendezvous);
     state.sha = f.sha;
     state.saved = JSON.stringify(state.content);
     updateSaveState();
@@ -602,6 +605,7 @@
   // ---------- Onglets ----------
   const TABS = [
     { id: "accueil", label: "Tableau de bord", icon: "fa-gauge", render: renderDashboard },
+    { id: "rendezvous", label: "Rendez-vous", icon: "fa-calendar-check", render: renderRendezVous },
     { id: "salon", label: "Infos du salon", icon: "fa-store", render: renderSalon },
     { id: "horaires", label: "Horaires", icon: "fa-clock", render: renderHoraires },
     { id: "prestations", label: "Tarifs", icon: "fa-tag", render: renderPrestations },
@@ -668,6 +672,146 @@
     return frag;
   }
 
+  // --- Rendez-vous ---
+  // L'agenda est sur le serveur des rendez-vous (dossier worker-rdv/) : ses changements sont
+  // immédiats. Seuls les réglages passent par content.json et le bouton « Publier ».
+  const rdvApi = (path, opts) => api(path, opts, RDV_API);
+  const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const addDays = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
+  const longDay = (date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(date));
+  const barberId = (m) => m.id || m.nom;
+  const barberName = (id) => (state.content.equipe.find((m) => barberId(m) === id) || { nom: id }).nom;
+  const agenda = { date: null, timer: 0 };
+
+  function renderRendezVous() {
+    const c = state.content;
+    const several = c.equipe.length > 1;
+    const box = h("div", { class: "stack" });
+
+    const settings = card("Réglages", "Ces réglages sont pris en compte après « Publier ».",
+      h("label", { class: "switch" },
+        h("input", { type: "checkbox", checked: c.rendezvous.actif, onchange: (e) => {
+          if (e.target.checked && !confirm("Les boutons « Réserver » du site mèneront à la réservation du site au lieu de Salonkee. Pour éviter les doubles rendez-vous, fermez la réservation sur Salonkee et recopiez ici les rendez-vous déjà pris. Activer ?")) e.target.checked = false;
+          c.rendezvous.actif = e.target.checked;
+          changed();
+        } }),
+        h("span", {}, "Réserver sur le site au lieu de Salonkee")),
+      h("div", { class: "grid" },
+        field("Délai minimum avant un rendez-vous (minutes)", c.rendezvous, "delaiMinutes", { type: "number", min: 0, step: 15, help: "60 : à 14h, le premier créneau proposé est 15h." }),
+        field("Réservation possible jusqu'à (jours)", c.rendezvous, "joursMax", { type: "number", min: 1, max: 180, help: "Les horaires et la durée des prestations se règlent dans « Horaires » et « Tarifs »." })));
+
+    if (!state.session) {
+      box.append(card("Agenda", "Pour voir les rendez-vous, connectez-vous avec votre identifiant et votre mot de passe plutôt qu'avec la clé GitHub."), settings);
+      return box;
+    }
+    agenda.date = agenda.date || today();
+
+    // Agenda du jour
+    const dateInput = h("input", { type: "date", "aria-label": "Jour affiché", onchange: () => { if (dateInput.value) go(dateInput.value); } });
+    const dayTitle = h("h2", { class: "agenda-day" });
+    const dayList = h("ul", { class: "agenda" });
+    const recentList = h("ul", { class: "agenda" });
+    const absenceList = h("ul", { class: "agenda" });
+    const empty = (text) => h("li", { class: "muted" }, text);
+
+    const cancel = async (r) => {
+      if (!confirm(`Annuler le rendez-vous de ${r.nom}, ${longDay(r.date)} à ${r.debut} ? Le client n'est pas prévenu automatiquement : pensez à l'appeler.`)) return;
+      try { await rdvApi(`/admin/rdv/${r.id}`, { method: "DELETE" }); toast("Rendez-vous annulé.", "ok"); load(); }
+      catch (err) { toast(err.message, "error"); }
+    };
+    const row = (r, withDate) => h("li", { class: r.annule ? "cancelled" : "" },
+      h("span", { class: "agenda-time" }, withDate ? h("small", {}, longDay(r.date)) : null, `${r.debut} – ${r.fin}`),
+      h("div", { class: "who" },
+        h("strong", {}, r.nom),
+        h("span", {}, [r.prestation, several ? barberName(r.barbier) : "", r.source === "salon" ? "noté par le salon" : ""].filter(Boolean).join(" · ")),
+        r.note ? h("span", {}, `« ${r.note} »`) : null),
+      r.annule ? h("span", { class: "badge" }, r.annule === "client" ? "Annulé par le client" : "Annulé par le salon") : [
+        r.tel ? h("a", { class: "btn btn-ghost btn-small", href: `tel:${r.tel}` }, icon("fa-phone"), ` ${r.tel.replace(/^\+33(\d)/, "0$1").replace(/(\d\d)(?=\d)/g, "$1 ")}`) : null,
+        h("button", { type: "button", class: "icon-btn danger", title: "Annuler", "aria-label": `Annuler le rendez-vous de ${r.nom}`, onclick: () => cancel(r) }, icon("fa-xmark")),
+      ]);
+
+    async function load() {
+      const date = agenda.date;
+      dateInput.value = date;
+      dayTitle.textContent = longDay(date);
+      try {
+        const data = await rdvApi(`/admin/rdv?du=${date}`);
+        if (date !== agenda.date) return;
+        dayList.replaceChildren(...(data.rdv.length ? data.rdv.map((r) => row(r)) : [empty("Aucun rendez-vous ce jour-là.")]));
+        recentList.replaceChildren(...(data.recents.length ? data.recents.map((r) => row(r, true)) : [empty("Aucune réservation en ligne à venir.")]));
+        absenceList.replaceChildren(...(data.absences.length ? data.absences.map((a) => h("li", {},
+          h("div", { class: "who" },
+            h("strong", {}, a.du === a.au ? longDay(a.du) : `Du ${longDay(a.du)} au ${longDay(a.au)}`),
+            h("span", {}, [a.fin === "24:00" ? "Toute la journée" : `De ${a.debut} à ${a.fin}`, a.barbier ? barberName(a.barbier) : several ? "Tout le salon" : "", a.motif].filter(Boolean).join(" · "))),
+          h("button", { type: "button", class: "icon-btn danger", title: "Supprimer", "aria-label": "Supprimer cette absence", onclick: async () => {
+            if (!confirm("Supprimer cette absence ? Les créneaux seront de nouveau proposés.")) return;
+            try { await rdvApi(`/admin/absences/${a.id}`, { method: "DELETE" }); load(); } catch (err) { toast(err.message, "error"); }
+          } }, icon("fa-trash")))) : [empty("Aucune absence prévue.")]));
+      } catch (err) {
+        dayList.replaceChildren(h("li", { class: "error" }, err.message));
+      }
+    }
+    const go = (date) => { agenda.date = date; load(); };
+    // Relit l'agenda chaque minute tant que l'onglet est affiché
+    clearInterval(agenda.timer);
+    agenda.timer = setInterval(() => {
+      if (!box.isConnected) clearInterval(agenda.timer);
+      else if (!document.hidden) load();
+    }, 60000);
+
+    const send = (form, path, data, done) => form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try { done(await rdvApi(path, { body: data })); } catch (err) { toast(err.message, "error"); }
+      btn.disabled = false;
+    });
+    // Champs hors content.json : ils ne doivent pas proposer de « Publier »
+    const barbers = (obj, all) => (several ? field("Barbier", obj, "barbier", { type: "select", options: [["", all], ...c.equipe.map((m) => [barberId(m), m.nom])] }) : null);
+
+    const r = { date: agenda.date, heure: "", prestation: c.prestations[0] ? c.prestations[0].nom : "", barbier: "", nom: "", telephone: "", note: "" };
+    const addForm = h("form", { class: "form-row" },
+      field("Jour", r, "date", { type: "date", min: today() }),
+      field("Heure", r, "heure", { type: "time", step: 300 }),
+      field("Prestation", r, "prestation", { type: "select", options: c.prestations.map((p) => [p.nom, `${p.nom} (${p.duree || 30} min)`]) }),
+      barbers(r, "Le premier libre"),
+      field("Nom du client", r, "nom"),
+      field("Téléphone (facultatif)", r, "telephone", { type: "tel" }),
+      field("Note (facultatif)", r, "note"),
+      h("button", { type: "submit", class: "btn" }, icon("fa-plus"), " Ajouter le rendez-vous"));
+    send(addForm, "/admin/rdv", r, (added) => { toast("Rendez-vous ajouté.", "ok"); agenda.date = added.date; render(); });
+
+    const a = { du: agenda.date, au: "", debut: "", fin: "", barbier: "", motif: "" };
+    const absForm = h("form", { class: "form-row" },
+      field("Du", a, "du", { type: "date", min: today() }),
+      field("Au (inclus)", a, "au", { type: "date", min: today(), help: "Vide : un seul jour." }),
+      field("De (heure)", a, "debut", { type: "time", help: "Vide : toute la journée." }),
+      field("À (heure)", a, "fin", { type: "time" }),
+      barbers(a, "Tout le salon"),
+      field("Motif (facultatif)", a, "motif", { placeholder: "Congés, pause déjeuner…" }),
+      h("button", { type: "submit", class: "btn" }, icon("fa-ban"), " Bloquer ces heures"));
+    send(absForm, "/admin/absences", a, (res) => {
+      if (res.conflits) toast(`Absence enregistrée. Attention : ${res.conflits} rendez-vous déjà pris pendant cette absence, à déplacer ou annuler.`, "error");
+      else toast("Absence enregistrée.", "ok");
+      render();
+    });
+
+    box.append(
+      h("section", { class: "card" },
+        h("div", { class: "agenda-bar" }, dayTitle,
+          h("button", { type: "button", class: "icon-btn", title: "Jour précédent", "aria-label": "Jour précédent", onclick: () => go(addDays(agenda.date, -1)) }, icon("fa-chevron-left")),
+          h("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => go(today()) }, "Aujourd'hui"),
+          h("button", { type: "button", class: "icon-btn", title: "Jour suivant", "aria-label": "Jour suivant", onclick: () => go(addDays(agenda.date, 1)) }, icon("fa-chevron-right")),
+          dateInput),
+        dayList),
+      card("Dernières réservations en ligne", "Les plus récentes d'abord. La page se met à jour toute seule chaque minute.", recentList),
+      card("Ajouter un rendez-vous", "Pour un client qui appelle ou qui passe au salon. Le créneau n'est plus proposé en ligne.", addForm),
+      card("Absences et pauses", "Congés, jour férié, pause déjeuner : ces heures ne sont plus proposées. Sur plusieurs jours, les heures s'appliquent à chaque jour.", absenceList, absForm),
+      settings);
+    load();
+    return box;
+  }
+
   // --- Infos du salon ---
   function renderSalon() {
     const s = state.content.salon;
@@ -712,12 +856,13 @@
 
   // --- Tarifs ---
   function renderPrestations() {
-    return card("Prestations et tarifs", "L'ordre ici est celui affiché sur le site.",
+    return card("Prestations et tarifs", "L'ordre ici est celui affiché sur le site. La durée sert à la prise de rendez-vous en ligne.",
       listEditor(state.content.prestations,
         (p) => h("div", { class: "grid grid-price" },
           field("Prestation", p, "nom"),
-          field("Prix", p, "prix", { placeholder: "15€" })),
-        () => ({ nom: "Nouvelle prestation", prix: "15€" }),
+          field("Prix", p, "prix", { placeholder: "15€" }),
+          field("Durée (min)", p, "duree", { type: "number", min: 5, max: 480, step: 5 })),
+        () => ({ nom: "Nouvelle prestation", prix: "15€", duree: 30 }),
         "Ajouter une prestation"));
   }
 
@@ -733,7 +878,7 @@
             field("Phrase de présentation", m, "description", { wide: true }),
             field("Spécialités (séparées par des virgules)", { v: (m.specialites || []).join(", ") }, "v",
               { wide: true, onChange: (v) => { m.specialites = v.split(",").map((x) => x.trim()).filter(Boolean); } }))),
-        () => ({ nom: "Prénom", role: "Barbier", description: "", photo: "", specialites: [] }),
+        () => ({ id: `b${Date.now().toString(36)}`, nom: "Prénom", role: "Barbier", description: "", photo: "", specialites: [] }),
         "Ajouter un membre"));
   }
 

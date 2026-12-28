@@ -23,6 +23,10 @@ jobs:
           node --check content.js
           node --check admin.js
           node --check worker/src/index.js
+          node --check rendez-vous.js
+
+      - name: Créneaux de rendez-vous
+        run: node outils/test-creneaux.mjs
 
       - name: content.json valide
         run: node -e 'JSON.parse(require("fs").readFileSync("content.json", "utf8")); console.log("content.json OK")'
@@ -33,12 +37,12 @@ jobs:
           const fs = require("fs");
           const css = fs.readFileSync("games.css", "utf8");
           const style = fs.readFileSync("style.css", "utf8");
-          for (const [name, src] of [["games.css", css], ["style.css", style], ["admin.css", fs.readFileSync("admin.css", "utf8")]]) {
+          for (const [name, src] of [["games.css", css], ["style.css", style], ["admin.css", fs.readFileSync("admin.css", "utf8")], ["rendez-vous.css", fs.readFileSync("rendez-vous.css", "utf8")]]) {
             const o = (src.match(/{/g) || []).length;
             const c = (src.match(/}/g) || []).length;
             if (o !== c) { console.error(`${name}: accolades déséquilibrées ${o}/${c}`); process.exit(1); }
           }
-          const pages = ["index.html", "jeux.html", "mentions-legales.html", "politique-de-confidentialite.html", "admin.html"];
+          const pages = ["index.html", "jeux.html", "mentions-legales.html", "politique-de-confidentialite.html", "admin.html", "rendez-vous.html"];
           for (const f of pages) {
             const h = fs.readFileSync(f, "utf8");
             for (const t of ["div", "section", "button", "footer", "header", "nav"]) {
