@@ -854,6 +854,19 @@ section.visible {
   transition: transform 0.5s ease;
 }
 
+/* Pas encore de photo : l'initiale du prénom */
+.member-initiale {
+  display: grid;
+  place-items: center;
+  background: var(--bg-deep);
+  color: var(--gold);
+  font: 700 7rem 'Playfair Display', serif;
+}
+
+.member-initiale::after {
+  content: none;
+}
+
 .member:hover .member-photo img {
   transform: scale(calc(var(--zoom, 1) * 1.05));
 }

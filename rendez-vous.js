@@ -187,7 +187,7 @@
 
     // Avec un seul barbier, il n'y a rien à choisir
     const barbiers = equipe.length > 1 && etape("Barbier", h("div", { class: "rdv-barbiers" },
-      [["", "Sans préférence"], ...equipe.map((m) => [idBarbier(m), m.nom])].map(([id, texte]) =>
+      [["", "Peu importe"], ...equipe.map((m) => [idBarbier(m), m.nom])].map(([id, texte]) =>
         radio("barbier", id, texte, { coche: !id, choisir: () => { choix.barbier = id; if (choix.prestation) charger(); } }))));
 
     const form = h("form", { novalidate: true }, prestations, barbiers, etapeQuand, etapeQui);

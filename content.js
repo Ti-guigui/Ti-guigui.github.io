@@ -77,7 +77,8 @@
         const tags = (m.specialites || []).filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
         const alt = `${m.nom}, ${String(m.role || "barbier").toLowerCase()} chez ${c.salon.nom}`;
         return `<div class="member">` +
-          (m.photo ? `<div class="member-photo">${pictureHtml(m.photo, alt, m.webp, m.cadrage)}</div>` : "") +
+          (m.photo ? `<div class="member-photo">${pictureHtml(m.photo, alt, m.webp, m.cadrage)}</div>`
+            : `<div class="member-photo member-initiale" aria-hidden="true">${esc(String(m.nom || "").charAt(0))}</div>`) +
           `<div class="member-info"><h3>${esc(m.nom)}</h3><p class="member-role">${esc(m.role)}</p>` +
           (m.description ? `<p>${esc(m.description)}</p>` : "") +
           (tags ? `<div class="member-tags">${tags}</div>` : "") +

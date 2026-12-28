@@ -32,6 +32,8 @@ assert.deepEqual(libres(plusJours(LUNDI, 35)), []);      // trop loin
 const pris = (barbier, d = 600, f = 630) => ({ du: MARDI, au: MARDI, debut: d, fin: f, barbier });
 assert.ok(libres(MARDI, 30, "", [pris("a")]).includes("10:00"));   // B reste libre
 assert.equal(barbierLibre(c, MARDI, 600, 630, "", [pris("a")]), "B");
+assert.equal(barbierLibre(c, MARDI, 660, 690, "", [pris("a")]), "B");  // les deux libres : le moins chargé
+assert.equal(barbierLibre(c, MARDI, 660, 690, "a", [pris("a")]), "a"); // sauf si le client a choisi
 const a = libres(MARDI, 30, "a", [pris("a")]);
 assert.ok(a.includes("09:30") && !a.includes("09:45") && !a.includes("10:15") && a.includes("10:30")); // chevauchements
 assert.ok(!libres(MARDI, 30, "", [pris("a"), pris("B")]).includes("10:00"));

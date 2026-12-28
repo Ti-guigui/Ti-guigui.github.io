@@ -46,11 +46,13 @@ export function reglages(c) {
   };
 }
 
-// Premier barbier libre (ou celui demandé) ; undefined si personne
+// Le barbier demandé, ou le moins chargé ce jour-là parmi ceux qui sont libres ; undefined si personne
 export function barbierLibre(c, date, debut, fin, voulu, occupations) {
-  const libre = c.barbiers.find(({ id }) => (!voulu || id === voulu) && !occupations.some((o) =>
+  const libres = c.barbiers.filter(({ id }) => (!voulu || id === voulu) && !occupations.some((o) =>
     (!o.barbier || o.barbier === id) && o.du <= date && o.au >= date && o.debut < fin && o.fin > debut));
-  return libre && libre.id;
+  if (libres.length < 2) return libres[0] && libres[0].id;
+  const charge = ({ id }) => occupations.reduce((n, o) => n + (o.barbier === id ? o.fin - o.debut : 0), 0);
+  return libres.reduce((a, b) => (charge(b) < charge(a) ? b : a)).id;
 }
 
 export function creneauxDuJour(c, date, duree, voulu, occupations, t) {

@@ -11,6 +11,9 @@ import { extname, join, normalize } from "node:path";
 const racine = join(import.meta.dirname, "..");
 const tmp = mkdtempSync(join(tmpdir(), "rdv-"));
 const contenu = JSON.parse(readFileSync(join(racine, "content.json"), "utf8"));
+const { equipe } = contenu;
+contenu.equipe = equipe.slice(0, 1); // un seul barbier : chaque créneau ne se prend qu'une fois
+contenu.prestations[0].duree = 30;
 contenu.rendezvous = { actif: true, delaiMinutes: 60, joursMax: 30 };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml" };
 const site = createServer((req, res) => {
@@ -110,6 +113,7 @@ try {
   }
   assert.equal(ferme.code, "ferme");
   contenu.rendezvous.actif = true;
+  contenu.equipe = equipe;
   console.log("Serveur des rendez-vous OK");
   if (process.argv.includes("--garder")) console.log("Site : http://localhost:8765/rendez-vous.html (Ctrl+C pour arrêter)");
   else fin(0);

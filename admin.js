@@ -774,7 +774,7 @@
       field("Jour", r, "date", { type: "date", min: today() }),
       field("Heure", r, "heure", { type: "time", step: 300 }),
       field("Prestation", r, "prestation", { type: "select", options: c.prestations.map((p) => [p.nom, `${p.nom} (${p.duree || 30} min)`]) }),
-      barbers(r, "Le premier libre"),
+      barbers(r, "Peu importe"),
       field("Nom du client", r, "nom"),
       field("Téléphone (facultatif)", r, "telephone", { type: "tel" }),
       field("Note (facultatif)", r, "note"),
